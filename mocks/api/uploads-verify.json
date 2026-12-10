@@ -1,0 +1,17 @@
+{
+  "request": {
+    "stagingPath": "00000000-0000-4000-8000-000000000011/sample-upload.jpg",
+    "stage": "laporan",
+    "declaredMimeType": "image/jpeg"
+  },
+  "response": {
+    "storagePath": "laporan/00000000-0000-4000-8000-000000000011/clean-upload.jpg",
+    "stage": "laporan",
+    "mediaKind": "photo",
+    "mimeType": "image/jpeg",
+    "sizeBytes": 238900,
+    "durationSeconds": null,
+    "exifStripped": true,
+    "verificationToken": "mock-payload.mock-hmac-signature"
+  }
+}

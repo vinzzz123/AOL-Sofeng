@@ -1,0 +1,87 @@
+{
+  "id": "KS-0001",
+  "damageType": "jalan_rusak",
+  "lat": -6.2005,
+  "lng": 106.7825,
+  "addressHint": "Jalan Anggrek No. 12 (Contoh)",
+  "status": "DALAM_PENILAIAN",
+  "priorityScore": 82,
+  "priorityLabel": "P1",
+  "priorityReason": "Lubang dalam di jalur sekolah dengan 3 pelapor warga",
+  "severity": 4,
+  "distinctReporters": 3,
+  "rejectedReason": null,
+  "createdAt": "2026-12-07T08:00:00.000Z",
+  "updatedAt": "2026-12-10T09:00:00.000Z",
+  "reports": [
+    {
+      "id": "LP-0001",
+      "reporterName": "Warga Contoh 1",
+      "damageType": "jalan_rusak",
+      "description": "Lubang aspal sekitar 40 cm di depan rumah nomor 12, bahaya bagi pengendara motor.",
+      "createdAt": "2026-12-07T08:00:00.000Z"
+    },
+    {
+      "id": "LP-0002",
+      "reporterName": "Warga",
+      "damageType": "jalan_rusak",
+      "description": "Jalan berlubang cukup dalam di Jalan Anggrek dekat belokan sekolah.",
+      "createdAt": "2026-12-07T12:00:00.000Z"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "20000000-0000-4000-8000-000000000001",
+      "stage": "laporan",
+      "mediaKind": "photo",
+      "mimeType": "image/jpeg",
+      "url": "https://example.supabase.co/storage/v1/object/sign/laporan-media/laporan/seed/ks-0001-1.jpg?token=mock",
+      "durationSeconds": null,
+      "createdAt": "2026-12-07T08:00:00.000Z"
+    }
+  ],
+  "timeline": [
+    {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "fromStatus": null,
+      "toStatus": "DILAPORKAN",
+      "actorRole": "warga",
+      "note": "Laporan pertama diterima sistem",
+      "createdAt": "2026-12-07T08:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000002",
+      "fromStatus": "DILAPORKAN",
+      "toStatus": "MENUNGGU_VERIFIKASI",
+      "actorRole": "koordinator",
+      "note": "Ditugaskan untuk verifikasi lapangan",
+      "createdAt": "2026-12-07T16:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000003",
+      "fromStatus": "MENUNGGU_VERIFIKASI",
+      "toStatus": "TERVERIFIKASI",
+      "actorRole": "petugas",
+      "note": "Kerusakan terkonfirmasi dengan keparahan Kritis",
+      "createdAt": "2026-12-07T22:00:00.000Z"
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000004",
+      "fromStatus": "TERVERIFIKASI",
+      "toStatus": "DALAM_PENILAIAN",
+      "actorRole": "koordinator",
+      "note": "Ditugaskan untuk penyusunan estimasi biaya dan material",
+      "createdAt": "2026-12-08T00:00:00.000Z"
+    }
+  ],
+  "verificationSummary": {
+    "severity": 4,
+    "estimatedDurationHours": 5,
+    "isValid": true,
+    "rejectedReason": null,
+    "notes": "Lubang dalam dekat jalur sekolah, perlu aspal dan rambu sementara",
+    "verifiedAt": "2026-12-07T22:00:00.000Z"
+  },
+  "assessmentSummary": null,
+  "scheduleSummary": null
+}

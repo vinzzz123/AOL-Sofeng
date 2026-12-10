@@ -1,0 +1,14 @@
+{
+  "request": {
+    "email": "petugas1.demo@laporrw.local",
+    "password": "DemoStaffPassword"
+  },
+  "response": {
+    "user": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "email": "petugas1.demo@laporrw.local",
+      "displayName": "Petugas Lapangan 1 (Contoh)",
+      "role": "petugas"
+    }
+  }
+}

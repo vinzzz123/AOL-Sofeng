@@ -1,0 +1,16 @@
+{
+  "request": {
+    "phone": "+628110000011",
+    "token": "123456",
+    "displayName": "Warga Contoh 1",
+    "consentAccepted": true
+  },
+  "response": {
+    "user": {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "role": "warga",
+      "displayName": "Warga Contoh 1",
+      "consentAcceptedAt": "2026-12-11T08:00:00.000Z"
+    }
+  }
+}

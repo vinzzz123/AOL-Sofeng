@@ -1,0 +1,17 @@
+{
+  "request": {
+    "damageType": "jalan_rusak",
+    "description": "Lubang aspal sekitar 40 cm di depan rumah nomor 12, bahaya bagi pengendara motor.",
+    "lat": -6.2005,
+    "lng": 106.7825,
+    "addressHint": "Jalan Anggrek No. 12 (Contoh)",
+    "attachmentTokens": ["mock-payload.mock-hmac-signature"]
+  },
+  "response": {
+    "laporanId": "LP-0036",
+    "kasusId": "KS-0031",
+    "status": "DILAPORKAN",
+    "createdAt": "2026-12-11T08:15:00.000Z",
+    "aiPending": true
+  }
+}

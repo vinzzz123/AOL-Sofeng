@@ -1,0 +1,10 @@
+{
+  "request": {
+    "phone": "08110000011"
+  },
+  "response": {
+    "ok": true,
+    "phoneMasked": "+628****011",
+    "retryAfterSeconds": 60
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "id": "KS-0003",
+      "damageType": "pohon_tumbang",
+      "lat": -6.2012,
+      "lng": 106.7820,
+      "addressHint": "Jalan Anggrek Barat (Contoh)",
+      "status": "DIJADWALKAN",
+      "priorityScore": 88,
+      "priorityLabel": "P1",
+      "priorityReason": "Dahan besar miring di atas kabel penerangan jalan",
+      "severity": 4,
+      "distinctReporters": 1,
+      "rejectedReason": null,
+      "createdAt": "2026-12-06T08:00:00.000Z",
+      "updatedAt": "2026-12-10T10:00:00.000Z"
+    },
+    {
+      "id": "KS-0001",
+      "damageType": "jalan_rusak",
+      "lat": -6.2005,
+      "lng": 106.7825,
+      "addressHint": "Jalan Anggrek No. 12 (Contoh)",
+      "status": "DALAM_PENILAIAN",
+      "priorityScore": 82,
+      "priorityLabel": "P1",
+      "priorityReason": "Lubang dalam di jalur sekolah dengan 3 pelapor warga",
+      "severity": 4,
+      "distinctReporters": 3,
+      "rejectedReason": null,
+      "createdAt": "2026-12-07T08:00:00.000Z",
+      "updatedAt": "2026-12-10T09:00:00.000Z"
+    }
+  ],
+  "total": 2,
+  "page": 1,
+  "pageSize": 20,
+  "totalPages": 1
+}

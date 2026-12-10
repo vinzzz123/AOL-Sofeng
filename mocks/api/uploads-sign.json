@@ -1,0 +1,13 @@
+{
+  "request": {
+    "mimeType": "image/jpeg",
+    "sizeBytes": 245120,
+    "stage": "laporan"
+  },
+  "response": {
+    "bucket": "laporan-staging",
+    "stagingPath": "00000000-0000-4000-8000-000000000011/sample-upload.jpg",
+    "signedUrl": "https://example.supabase.co/storage/v1/upload/sign/laporan-staging/00000000-0000-4000-8000-000000000011/sample-upload.jpg?token=mock-token",
+    "token": "mock-upload-token"
+  }
+}

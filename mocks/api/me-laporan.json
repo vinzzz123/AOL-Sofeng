@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "laporanId": "LP-0002",
+      "kasusId": "KS-0001",
+      "damageType": "jalan_rusak",
+      "description": "Jalan berlubang cukup dalam di Jalan Anggrek dekat belokan sekolah.",
+      "lat": -6.20052,
+      "lng": 106.78253,
+      "createdAt": "2026-12-07T12:00:00.000Z",
+      "kasusStatus": "DALAM_PENILAIAN",
+      "priorityLabel": "P1",
+      "distinctReporters": 3,
+      "wasMerged": true,
+      "possibleDuplicateOf": null,
+      "evidenceCount": 1
+    }
+  ]
+}

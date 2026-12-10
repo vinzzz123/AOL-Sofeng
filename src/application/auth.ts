@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { RATE_LIMITS } from '@/config/constants';
 import type { StaffRole, User, UserRole } from '@/domain/types';
 import type { KasusRepository, RateLimitRepository } from '@/infrastructure/repositories/contracts';
 import { checkAndConsumeOtpLimit } from '@/infrastructure/repositories/rate-limiter';
@@ -78,7 +79,7 @@ export async function requestOtpUseCase(params: {
   return {
     ok: true,
     phoneMasked: maskPhoneNumber(normalizedPhone),
-    retryAfterSeconds: 60,
+    retryAfterSeconds: RATE_LIMITS.otpCooldownSeconds,
   };
 }
 
@@ -109,6 +110,15 @@ export async function verifyOtpUseCase(params: {
       'STAFF_USE_EMAIL_LOGIN',
       403,
       'Akun petugas dan koordinator harus masuk menggunakan email dan password',
+    );
+  }
+
+  if (existing && !existing.isActive) {
+    await params.signOut?.().catch(() => {});
+    throw new AppError(
+      'ACCOUNT_INACTIVE',
+      403,
+      'Akun warga Anda dinonaktifkan; silakan hubungi pengurus RW',
     );
   }
 

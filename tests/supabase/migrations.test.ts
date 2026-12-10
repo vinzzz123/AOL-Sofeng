@@ -31,6 +31,8 @@ describe('Supabase Migrations & Seed Sanity', () => {
   it('memuat ekstensi PostGIS & pgcrypto, seluruh 11 tabel inti, dan generator ID aman >= 10000', () => {
     expect(schemaSql).toContain('CREATE EXTENSION IF NOT EXISTS pgcrypto;');
     expect(schemaSql).toContain('CREATE EXTENSION IF NOT EXISTS postgis;');
+    expect(schemaSql).toContain('SET search_path = public, extensions;');
+    expect(schemaSql).toContain('SET search_path = public, extensions\nAS $$');
 
     for (const table of requiredTables) {
       expect(schemaSql).toContain(`CREATE TABLE IF NOT EXISTS public.${table}`);
@@ -49,6 +51,11 @@ describe('Supabase Migrations & Seed Sanity', () => {
     expect(rlsSql).toContain('CREATE OR REPLACE FUNCTION public.unlink_laporan_from_kasus');
     expect(rlsSql).toContain('CREATE OR REPLACE FUNCTION public.set_kasus_priority');
     expect(rlsSql).toContain('locked_by_manual_override');
+    expect(rlsSql).toContain("COALESCE(auth.role(), '') = 'anon'");
+    expect(rlsSql).toContain('REVOKE ALL ON FUNCTION public.link_laporan_to_kasus');
+    expect(rlsSql).toContain('REVOKE ALL ON FUNCTION public.set_kasus_priority');
+    expect(rlsSql).toContain('REVOKE ALL ON FUNCTION public.recount_kasus_reporters');
+    expect(rlsSql).toContain('SET search_path = public, extensions');
 
     for (const table of requiredTables) {
       expect(rlsSql).toContain(`ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;`);
@@ -64,6 +71,7 @@ describe('Supabase Migrations & Seed Sanity', () => {
 
   it('seed.sql ditandai sebagai data contoh, menyertakan 30 kasus, dan menyinkronkan sequence ID', () => {
     expect(seedSql).toContain('marked as examples');
+    expect(seedSql).toContain('INSERT INTO auth.identities');
     expect(seedSql).toContain("'KS-0001'");
     expect(seedSql).toContain("'KS-0030'");
     expect(seedSql).toContain("'LP-0035'");

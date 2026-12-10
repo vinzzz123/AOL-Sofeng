@@ -183,8 +183,38 @@ export class SupabaseKasusRepository implements KasusRepository, AiRunRepository
       throw new Error(`Gagal membuat laporan: ${error?.message ?? 'data kosong'}`);
     }
 
-    await this.adminClient.rpc('recount_kasus_reporters', { p_kasus_id: input.kasusId });
+    const { error: recountErr } = await this.adminClient.rpc('recount_kasus_reporters', {
+      p_kasus_id: input.kasusId,
+    });
+    if (recountErr) {
+      throw new Error(`Gagal menghitung jumlah pelapor kasus: ${recountErr.message}`);
+    }
     return mapLaporanRow(data as Record<string, unknown>);
+  }
+
+  async findUsedStoragePaths(storagePaths: readonly string[]): Promise<string[]> {
+    if (storagePaths.length === 0) {
+      return [];
+    }
+    const { data, error } = await this.adminClient
+      .from('bukti')
+      .select('storage_path')
+      .in('storage_path', [...storagePaths]);
+
+    if (error) {
+      throw new Error(`Gagal memeriksa duplikasi file bukti: ${error.message}`);
+    }
+
+    return ((data as Array<{ storage_path: string }> | null) ?? []).map((row) => row.storage_path);
+  }
+
+  async rollbackReportCreation(ids: { kasusId: string; laporanId?: string }): Promise<void> {
+    if (ids.laporanId) {
+      await this.adminClient.from('bukti').delete().eq('laporan_id', ids.laporanId);
+      await this.adminClient.from('laporan').delete().eq('id', ids.laporanId);
+    }
+    await this.adminClient.from('status_events').delete().eq('kasus_id', ids.kasusId);
+    await this.adminClient.from('kasus').delete().eq('id', ids.kasusId);
   }
 
   async addBukti(input: CreateBuktiInput): Promise<Bukti> {
@@ -334,7 +364,7 @@ export class SupabaseKasusRepository implements KasusRepository, AiRunRepository
       throw new Error(`Gagal mengubah prioritas kasus: ${error.message}`);
     }
 
-    const row = Array.isArray(data) ? (data[0] as Record<string, unknown> | undefined) : undefined;
+    const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null | undefined;
     return {
       updated: Boolean(row?.updated ?? true),
       skipReason: (row?.skip_reason as string | null) ?? undefined,
@@ -503,7 +533,14 @@ export class SupabaseKasusRepository implements KasusRepository, AiRunRepository
         .maybeSingle(),
     ]);
 
-    if (laporanRes.error || buktiRes.error || timelineRes.error) {
+    if (
+      laporanRes.error ||
+      buktiRes.error ||
+      timelineRes.error ||
+      verifRes.error ||
+      nilaiRes.error ||
+      jadwalRes.error
+    ) {
       throw new Error('Gagal membaca detail publik kasus');
     }
 
@@ -683,6 +720,9 @@ export class SupabaseKasusRepository implements KasusRepository, AiRunRepository
     if (existing && existing.role !== 'warga') {
       throw new Error('Akun staff tidak dapat login melalui jalur OTP warga');
     }
+    if (existing && !existing.isActive) {
+      throw new Error('Akun warga telah dinonaktifkan');
+    }
 
     const cleanName = input.displayName?.trim();
     const nextName =
@@ -692,19 +732,34 @@ export class SupabaseKasusRepository implements KasusRepository, AiRunRepository
           ? existing.displayName
           : 'Warga';
 
-    const { data, error } = await this.adminClient
-      .from('users')
-      .upsert(
-        {
-          id: input.id,
+    if (existing) {
+      const { data, error } = await this.adminClient
+        .from('users')
+        .update({
           phone: input.phone,
           display_name: nextName,
-          role: 'warga',
-          consent_accepted_at: existing?.consentAcceptedAt ?? input.consentAcceptedAt,
-          is_active: true,
-        },
-        { onConflict: 'id' },
-      )
+          consent_accepted_at: existing.consentAcceptedAt ?? input.consentAcceptedAt,
+        })
+        .eq('id', input.id)
+        .select('*')
+        .single();
+
+      if (error || !data) {
+        throw new Error(`Gagal memperbarui profil warga: ${error?.message ?? 'data kosong'}`);
+      }
+      return mapUserRow(data as Record<string, unknown>);
+    }
+
+    const { data, error } = await this.adminClient
+      .from('users')
+      .insert({
+        id: input.id,
+        phone: input.phone,
+        display_name: nextName,
+        role: 'warga',
+        consent_accepted_at: input.consentAcceptedAt,
+        is_active: true,
+      })
       .select('*')
       .single();
 

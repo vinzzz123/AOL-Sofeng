@@ -1,10 +1,17 @@
 import { NextRequest } from 'next/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { handleRouteError } from '@/app/api/_lib/http';
 import { signUploadToken, signUploadUrlUseCase, verifyUploadToken, verifyUploadedFileUseCase } from '@/application/verify-upload';
 import { GET as getKasusList } from '@/app/api/kasus/route';
 import { GET as getKasusDetail } from '@/app/api/kasus/[id]/route';
+import { GET as getMeLaporan } from '@/app/api/me/laporan/route';
 import { POST as postLaporan } from '@/app/api/laporan/route';
 import { POST as postOtpRequest } from '@/app/api/auth/otp/request/route';
+import { POST as postOtpVerify } from '@/app/api/auth/otp/verify/route';
+import { POST as postStaffLogin } from '@/app/api/auth/staff/login/route';
+import { POST as postStaffUsers } from '@/app/api/staff/users/route';
+import { POST as postUploadsSign } from '@/app/api/uploads/sign/route';
+import { POST as postUploadsVerify } from '@/app/api/uploads/verify/route';
 import type { User } from '@/domain/types';
 
 const wargaUser: User = {
@@ -54,6 +61,83 @@ describe('API Route Handlers & Trust Boundaries', () => {
     expect(noEnvRes.status).toBe(503);
     const noEnvJson = (await noEnvRes.json()) as { error: { code: string } };
     expect(noEnvJson.error.code).toBe('SUPABASE_NOT_CONFIGURED');
+
+    // Query string kosong pada GET /api/kasus?status=&damageType= tidak boleh gagal validasi enum
+    const emptyFilterReq = new NextRequest('http://localhost/api/kasus?status=&damageType=&priority=');
+    const emptyFilterRes = await getKasusList(emptyFilterReq);
+    expect(emptyFilterRes.status).toBe(503);
+
+    // Route auth/upload/me mengembalikan 400 untuk payload tidak valid dan 503 rapi tanpa env Supabase
+    const badOtpVerify = await postOtpVerify(
+      new Request('http://localhost/api/auth/otp/verify', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ phone: '12', token: '1' }),
+      }),
+    );
+    expect(badOtpVerify.status).toBe(400);
+
+    const noEnvOtpVerify = await postOtpVerify(
+      new Request('http://localhost/api/auth/otp/verify', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ phone: '08110000011', token: '123456', consentAccepted: true }),
+      }),
+    );
+    expect(noEnvOtpVerify.status).toBe(503);
+
+    const noEnvStaffLogin = await postStaffLogin(
+      new Request('http://localhost/api/auth/staff/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'staff@laporrw.local', password: 'Password123' }),
+      }),
+    );
+    expect(noEnvStaffLogin.status).toBe(503);
+
+    const noEnvStaffUsers = await postStaffUsers(
+      new Request('http://localhost/api/staff/users', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          email: 'p@laporrw.local',
+          password: 'Password123',
+          displayName: 'Petugas Baru',
+          role: 'petugas',
+        }),
+      }),
+    );
+    expect(noEnvStaffUsers.status).toBe(503);
+
+    const noEnvSign = await postUploadsSign(
+      new Request('http://localhost/api/uploads/sign', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ mimeType: 'image/jpeg', sizeBytes: 1024, stage: 'laporan' }),
+      }),
+    );
+    expect(noEnvSign.status).toBe(503);
+
+    const noEnvVerify = await postUploadsVerify(
+      new Request('http://localhost/api/uploads/verify', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ stagingPath: `${wargaUser.id}/sample.jpg` }),
+      }),
+    );
+    expect(noEnvVerify.status).toBe(503);
+
+    const noEnvMe = await getMeLaporan();
+    expect(noEnvMe.status).toBe(503);
+
+    // handleRouteError tidak boleh membocorkan detail error internal SQL/stack ke klien
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const leaked = handleRouteError(new Error('FATAL: password authentication failed for postgres'));
+    errSpy.mockRestore();
+    expect(leaked.status).toBe(500);
+    const leakedBody = (await leaked.json()) as { error: { code: string; message: string } };
+    expect(leakedBody.error.code).toBe('INTERNAL_ERROR');
+    expect(leakedBody.error.message).not.toContain('postgres');
   });
 
   it('menolak path traversal staging, stage terlarang untuk warga, dan token upload yang dimodifikasi', async () => {

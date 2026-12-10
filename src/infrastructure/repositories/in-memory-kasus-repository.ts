@@ -130,6 +130,9 @@ export class InMemoryKasusRepository implements KasusRepository, AiRunRepository
   }
 
   async addBukti(input: CreateBuktiInput): Promise<Bukti> {
+    if (this.buktiList.some((b) => b.storagePath === input.storagePath)) {
+      throw new Error(`Bukti dengan path ${input.storagePath} sudah digunakan`);
+    }
     const record: Bukti = {
       id: randomUUID(),
       kasusId: input.kasusId,
@@ -148,6 +151,31 @@ export class InMemoryKasusRepository implements KasusRepository, AiRunRepository
     };
     this.buktiList.push(record);
     return { ...record };
+  }
+
+  async findUsedStoragePaths(storagePaths: readonly string[]): Promise<string[]> {
+    const wanted = new Set(storagePaths);
+    return this.buktiList
+      .filter((b) => wanted.has(b.storagePath))
+      .map((b) => b.storagePath);
+  }
+
+  async rollbackReportCreation(ids: { kasusId: string; laporanId?: string }): Promise<void> {
+    for (let i = this.buktiList.length - 1; i >= 0; i -= 1) {
+      const b = this.buktiList[i];
+      if (b && (b.kasusId === ids.kasusId || (ids.laporanId && b.laporanId === ids.laporanId))) {
+        this.buktiList.splice(i, 1);
+      }
+    }
+    for (let i = this.statusEvents.length - 1; i >= 0; i -= 1) {
+      if (this.statusEvents[i]?.kasusId === ids.kasusId) {
+        this.statusEvents.splice(i, 1);
+      }
+    }
+    if (ids.laporanId) {
+      this.laporanMap.delete(ids.laporanId);
+    }
+    this.kasusMap.delete(ids.kasusId);
   }
 
   async addStatusEvent(input: CreateStatusEventInput): Promise<StatusEvent> {
@@ -267,7 +295,8 @@ export class InMemoryKasusRepository implements KasusRepository, AiRunRepository
     const remaining = this.recountReportersSync(oldKasusId);
 
     const oldKasus = this.kasusMap.get(oldKasusId);
-    if (oldKasus && remaining === 0 && oldKasus.status !== 'SELESAI' && oldKasus.status !== 'DITOLAK') {
+    const oldStatus = oldKasus?.status;
+    if (oldKasus && remaining === 0 && oldStatus && oldStatus !== 'SELESAI' && oldStatus !== 'DITOLAK') {
       oldKasus.status = 'DITOLAK';
       oldKasus.duplicateFlag = 'merged';
       oldKasus.possibleDuplicateOf = targetKasusId;
@@ -275,7 +304,7 @@ export class InMemoryKasusRepository implements KasusRepository, AiRunRepository
       oldKasus.updatedAt = new Date().toISOString();
       await this.addStatusEvent({
         kasusId: oldKasusId,
-        fromStatus: 'DILAPORKAN',
+        fromStatus: oldStatus,
         toStatus: 'DITOLAK',
         actorId: meta?.actorId ?? laporan.reporterId,
         actorRole: meta?.actorId ? 'koordinator' : 'system',
@@ -306,6 +335,15 @@ export class InMemoryKasusRepository implements KasusRepository, AiRunRepository
     }
 
     const oldKasusId = laporan.kasusId;
+    const oldLaporanCount = Array.from(this.laporanMap.values()).filter(
+      (item) => item.kasusId === oldKasusId,
+    ).length;
+    if (oldLaporanCount <= 1) {
+      throw new Error(
+        `Laporan ${laporanId} adalah satu-satunya laporan pada kasus ${oldKasusId} sehingga tidak dapat dipisahkan`,
+      );
+    }
+
     const newKasus = await this.createKasus({
       damageType: laporan.damageType,
       lat: laporan.lat,
@@ -317,6 +355,7 @@ export class InMemoryKasusRepository implements KasusRepository, AiRunRepository
     });
 
     laporan.kasusId = newKasus.id;
+    laporan.mergedFromKasusId = null;
     laporan.aiSimilarityScore = null;
     laporan.aiSimilarityReason = `Dipisah manual: ${reason.trim()}`;
 

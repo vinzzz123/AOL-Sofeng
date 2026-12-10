@@ -2,6 +2,8 @@
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE EXTENSION IF NOT EXISTS postgis;
 
+SET search_path = public, extensions;
+
 CREATE SEQUENCE IF NOT EXISTS public.kasus_seq START 1;
 CREATE SEQUENCE IF NOT EXISTS public.laporan_seq START 1;
 
@@ -72,6 +74,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.sync_kasus_location()
 RETURNS trigger
 LANGUAGE plpgsql
+SET search_path = public, extensions
 AS $$
 BEGIN
   NEW.location := ST_SetSRID(ST_MakePoint(NEW.lng, NEW.lat), 4326)::geography;

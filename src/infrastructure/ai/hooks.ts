@@ -171,13 +171,22 @@ export async function triggerAiAfterReportSaved(params: {
       });
     }
 
-    if (dupResult.verdict === 'merge' && dupResult.kasusId) {
-      finalKasusId = await deps.repo.linkLaporan(laporanId, dupResult.kasusId, {
-        similarityScore: dupResult.confidence,
-        reason: dupResult.reason,
-      });
-    } else if (dupResult.verdict === 'possible' && dupResult.kasusId) {
-      await deps.repo.markPossibleDuplicate(kasusId, dupResult.kasusId);
+    const candidateIds = new Set(candidates.map((c) => c.kasusId));
+    const targetKasusId =
+      dupResult.kasusId && candidateIds.has(dupResult.kasusId) ? dupResult.kasusId : null;
+
+    if (dupResult.verdict === 'merge' && targetKasusId) {
+      try {
+        finalKasusId = await deps.repo.linkLaporan(laporanId, targetKasusId, {
+          similarityScore: dupResult.confidence,
+          reason: dupResult.reason,
+        });
+      } catch {
+        // Kandidat kemungkinan baru saja ditutup sebelum merge; lanjutkan dengan kasus baru
+        finalKasusId = kasusId;
+      }
+    } else if (dupResult.verdict === 'possible' && targetKasusId) {
+      await deps.repo.markPossibleDuplicate(kasusId, targetKasusId);
     }
   }
 

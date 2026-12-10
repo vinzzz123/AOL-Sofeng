@@ -91,12 +91,12 @@ export function handleRouteError(err: unknown): NextResponse {
     );
   }
 
-  const message = err instanceof Error ? err.message : 'Terjadi kesalahan internal server';
+  console.error('[API Internal Error]', err);
   return NextResponse.json(
     {
       error: {
         code: 'INTERNAL_ERROR',
-        message,
+        message: 'Terjadi kesalahan internal server',
       },
     },
     { status: 500 },

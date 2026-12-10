@@ -1,4 +1,5 @@
 -- LaporRW Tahap 1: Fungsi PostGIS, operasi kasus/laporan, RLS per peran, view publik aman, dan Storage policies
+SET search_path = public, extensions;
 
 CREATE OR REPLACE FUNCTION public.current_user_role()
 RETURNS text
@@ -76,6 +77,7 @@ AS $$
   FROM public.kasus k
   CROSS JOIN target t
   WHERE k.status NOT IN ('SELESAI', 'DITOLAK')
+    AND k.duplicate_flag <> 'merged'
     AND (p_damage_types IS NULL OR k.damage_type = ANY(p_damage_types))
     AND ST_DWithin(k.location, t.point, p_radius_m)
   ORDER BY distance_meters ASC, k.created_at DESC
@@ -92,6 +94,14 @@ AS $$
 DECLARE
   v_count integer;
 BEGIN
+  IF COALESCE(auth.role(), '') = 'anon' THEN
+    RAISE EXCEPTION 'Akses anonim ditolak' USING ERRCODE = '42501';
+  END IF;
+
+  IF COALESCE(auth.role(), '') = 'authenticated' AND NOT public.is_staff() THEN
+    RAISE EXCEPTION 'Hanya staf atau server yang boleh menghitung ulang pelapor' USING ERRCODE = '42501';
+  END IF;
+
   SELECT COUNT(DISTINCT reporter_id)::integer
   INTO v_count
   FROM public.laporan
@@ -121,12 +131,17 @@ SET search_path = public
 AS $$
 DECLARE
   v_laporan record;
+  v_old_status text;
   v_target_status text;
   v_remaining integer;
   v_actor uuid;
   v_actor_role text;
 BEGIN
-  IF auth.uid() IS NOT NULL AND NOT public.is_koordinator() THEN
+  IF COALESCE(auth.role(), '') = 'anon' THEN
+    RAISE EXCEPTION 'Akses anonim ditolak' USING ERRCODE = '42501';
+  END IF;
+
+  IF COALESCE(auth.role(), '') = 'authenticated' AND NOT public.is_koordinator() THEN
     RAISE EXCEPTION 'Hanya koordinator atau server yang boleh menautkan laporan'
       USING ERRCODE = '42501';
   END IF;
@@ -160,6 +175,12 @@ BEGIN
     RETURN p_target_kasus_id;
   END IF;
 
+  SELECT status
+  INTO v_old_status
+  FROM public.kasus
+  WHERE id = v_laporan.kasus_id
+  FOR UPDATE;
+
   UPDATE public.laporan
   SET kasus_id = p_target_kasus_id,
       merged_from_kasus_id = v_laporan.kasus_id,
@@ -174,7 +195,7 @@ BEGIN
   PERFORM public.recount_kasus_reporters(p_target_kasus_id);
   v_remaining := public.recount_kasus_reporters(v_laporan.kasus_id);
 
-  IF v_remaining = 0 THEN
+  IF v_remaining = 0 AND v_old_status NOT IN ('SELESAI', 'DITOLAK') THEN
     v_actor := COALESCE(p_actor_id, auth.uid(), v_laporan.reporter_id);
     v_actor_role := CASE WHEN p_actor_id IS NULL AND auth.uid() IS NULL THEN 'system' ELSE 'koordinator' END;
 
@@ -184,13 +205,12 @@ BEGIN
         possible_duplicate_of = p_target_kasus_id,
         rejected_reason = 'Digabung ke ' || p_target_kasus_id,
         updated_at = now()
-    WHERE id = v_laporan.kasus_id
-      AND status NOT IN ('SELESAI', 'DITOLAK');
+    WHERE id = v_laporan.kasus_id;
 
     INSERT INTO public.status_events (kasus_id, from_status, to_status, actor_id, actor_role, note)
     VALUES (
       v_laporan.kasus_id,
-      'DILAPORKAN',
+      v_old_status,
       'DITOLAK',
       v_actor,
       v_actor_role,
@@ -211,19 +231,24 @@ CREATE OR REPLACE FUNCTION public.unlink_laporan_from_kasus(
 RETURNS text
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_laporan record;
   v_actor_role text;
   v_new_kasus_id text;
   v_old_kasus_id text;
+  v_old_laporan_count integer;
 BEGIN
   IF p_reason IS NULL OR char_length(btrim(p_reason)) = 0 THEN
     RAISE EXCEPTION 'Alasan pemisahan laporan wajib diisi';
   END IF;
 
-  IF auth.uid() IS NOT NULL AND NOT public.is_koordinator() THEN
+  IF COALESCE(auth.role(), '') = 'anon' THEN
+    RAISE EXCEPTION 'Akses anonim ditolak' USING ERRCODE = '42501';
+  END IF;
+
+  IF COALESCE(auth.role(), '') = 'authenticated' AND NOT public.is_koordinator() THEN
     RAISE EXCEPTION 'Hanya koordinator yang dapat memisahkan laporan'
       USING ERRCODE = '42501';
   END IF;
@@ -248,6 +273,15 @@ BEGIN
   END IF;
 
   v_old_kasus_id := v_laporan.kasus_id;
+
+  SELECT COUNT(*)::integer
+  INTO v_old_laporan_count
+  FROM public.laporan
+  WHERE kasus_id = v_old_kasus_id;
+
+  IF v_old_laporan_count <= 1 THEN
+    RAISE EXCEPTION 'Laporan % adalah satu-satunya laporan pada kasus % sehingga tidak dapat dipisahkan', p_laporan_id, v_old_kasus_id;
+  END IF;
 
   INSERT INTO public.kasus (
     damage_type,
@@ -275,6 +309,7 @@ BEGIN
 
   UPDATE public.laporan
   SET kasus_id = v_new_kasus_id,
+      merged_from_kasus_id = NULL,
       ai_similarity_score = NULL,
       ai_similarity_reason = 'Dipisah manual: ' || btrim(p_reason)
   WHERE id = p_laporan_id;
@@ -320,7 +355,11 @@ AS $$
 DECLARE
   v_locked boolean;
 BEGIN
-  IF auth.uid() IS NOT NULL AND NOT public.is_koordinator() THEN
+  IF COALESCE(auth.role(), '') = 'anon' THEN
+    RAISE EXCEPTION 'Akses anonim ditolak' USING ERRCODE = '42501';
+  END IF;
+
+  IF COALESCE(auth.role(), '') = 'authenticated' AND NOT public.is_koordinator() THEN
     RAISE EXCEPTION 'Hanya koordinator atau server yang boleh mengubah prioritas kasus'
       USING ERRCODE = '42501';
   END IF;
@@ -369,6 +408,22 @@ BEGIN
 END;
 $$;
 
+-- Batasi hak eksekusi RPC sensitif agar anon tidak pernah bisa memanggil SECURITY DEFINER
+REVOKE ALL ON FUNCTION public.find_active_kasus_near(double precision, double precision, double precision, text[], integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.find_active_kasus_near(double precision, double precision, double precision, text[], integer) TO authenticated, service_role;
+
+REVOKE ALL ON FUNCTION public.recount_kasus_reporters(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.recount_kasus_reporters(text) TO service_role;
+
+REVOKE ALL ON FUNCTION public.link_laporan_to_kasus(text, text, double precision, text, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.link_laporan_to_kasus(text, text, double precision, text, uuid) TO authenticated, service_role;
+
+REVOKE ALL ON FUNCTION public.unlink_laporan_from_kasus(text, uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.unlink_laporan_from_kasus(text, uuid, text) TO authenticated, service_role;
+
+REVOKE ALL ON FUNCTION public.set_kasus_priority(text, integer, text, text, text, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.set_kasus_priority(text, integer, text, text, text, boolean) TO authenticated, service_role;
+
 -- Aktifkan Row-Level Security di seluruh tabel
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.kasus ENABLE ROW LEVEL SECURITY;
@@ -400,6 +455,8 @@ CREATE POLICY users_update_own_safe_fields
     id = auth.uid()
     AND role = (SELECT u.role FROM public.users u WHERE u.id = auth.uid())
     AND is_active = (SELECT u.is_active FROM public.users u WHERE u.id = auth.uid())
+    AND phone IS NOT DISTINCT FROM (SELECT u.phone FROM public.users u WHERE u.id = auth.uid())
+    AND email IS NOT DISTINCT FROM (SELECT u.email FROM public.users u WHERE u.id = auth.uid())
   );
 
 DROP POLICY IF EXISTS users_manage_koordinator ON public.users;

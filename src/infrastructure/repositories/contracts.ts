@@ -131,6 +131,8 @@ export interface KasusRepository {
   getLaporanById(laporanId: string): Promise<Laporan | null>;
   listLaporanByKasusId(kasusId: string): Promise<Laporan[]>;
   listBuktiByKasusId(kasusId: string, includeHidden?: boolean): Promise<Bukti[]>;
+  findUsedStoragePaths?(storagePaths: readonly string[]): Promise<string[]>;
+  rollbackReportCreation?(ids: { kasusId: string; laporanId?: string }): Promise<void>;
 
   listPublicKasus(filter?: ListPublicKasusFilter): Promise<PaginatedResult<PublicKasusSummary>>;
   getPublicKasusDetail(kasusId: string): Promise<PublicKasusDetail | null>;

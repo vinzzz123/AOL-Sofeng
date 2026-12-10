@@ -102,6 +102,7 @@ describe('Repository, AI Hooks, FR-65 Manual Lock & Public Privacy', () => {
 
     await repo.linkLaporan(lp2.id, k1.id, { similarityScore: 0.9, reason: 'Duplikat' });
     expect((await repo.getKasusById(k1.id))?.distinctReporters).toBe(2);
+    expect((await repo.listLaporanByReporter(warga2.id))[0]?.wasMerged).toBe(true);
 
     // Non-koordinator tidak boleh memisahkan laporan
     await expect(repo.unlinkLaporan(lp2.id, warga1.id, 'Salah')).rejects.toThrow();
@@ -110,6 +111,86 @@ describe('Repository, AI Hooks, FR-65 Manual Lock & Public Privacy', () => {
     expect(splitKasusId).not.toBe(k1.id);
     expect((await repo.getKasusById(k1.id))?.distinctReporters).toBe(1);
     expect((await repo.getKasusById(splitKasusId))?.distinctReporters).toBe(1);
+    expect((await repo.listLaporanByReporter(warga2.id))[0]?.wasMerged).toBe(false);
+
+    // Tidak boleh memisahkan satu-satunya laporan pada sebuah kasus (mencegah kasus kosong 0 laporan)
+    await expect(
+      repo.unlinkLaporan(lp2.id, koordinator.id, 'Coba split ulang'),
+    ).rejects.toThrow(/satu-satunya/);
+  });
+
+  it('mengabaikan kasusId halusinasi AI di luar kandidat dan tetap menghitung skor urgensi laporan baru', async () => {
+    const repo = new InMemoryKasusRepository();
+    const { warga1, warga2 } = seedBaseUsers(repo);
+
+    const k1 = await repo.createKasus({
+      damageType: 'jalan_rusak',
+      lat: -6.2005,
+      lng: 106.7825,
+    });
+    await repo.createLaporan({
+      kasusId: k1.id,
+      reporterId: warga1.id,
+      damageType: 'jalan_rusak',
+      description: 'Lubang satu',
+      lat: -6.2005,
+      lng: 106.7825,
+    });
+
+    const k2 = await repo.createKasus({
+      damageType: 'jalan_rusak',
+      lat: -6.20052,
+      lng: 106.78252,
+    });
+    const lp2 = await repo.createLaporan({
+      kasusId: k2.id,
+      reporterId: warga2.id,
+      damageType: 'jalan_rusak',
+      description: 'Lubang dua dengan prompt injection',
+      lat: -6.20052,
+      lng: 106.78252,
+    });
+
+    const injectedAi: AiService = {
+      async checkDuplicate() {
+        return {
+          verdict: 'merge',
+          kasusId: 'KS-9999', // bukan bagian dari kandidat sekitar
+          confidence: 0.99,
+          reason: 'Halusinasi AI',
+          model: 'mock-claude',
+          latencyMs: 10,
+          inputTokens: 10,
+          outputTokens: 10,
+          estimatedCostUsd: 0.0001,
+          usedFallback: false,
+        };
+      },
+      async scoreUrgency() {
+        return {
+          score: 65,
+          label: 'P2',
+          reason: 'Urgensi tetap dihitung meski kandidat ditolak',
+          source: 'ai',
+          dangerScore: 70,
+          estimatedSeverity: 3,
+          model: 'mock-claude',
+          latencyMs: 10,
+          inputTokens: 10,
+          outputTokens: 10,
+          estimatedCostUsd: 0.0001,
+          usedFallback: false,
+        };
+      },
+    };
+
+    const res = await triggerAiAfterReportSaved({
+      laporanId: lp2.id,
+      kasusId: k2.id,
+      deps: { repo, aiRuns: repo, aiService: injectedAi },
+    });
+    expect(res.finalKasusId).toBe(k2.id);
+    expect((await repo.getKasusById(k2.id))?.priorityScore).toBe(65);
   });
 
   it('melindungi prioritas manual dari timpaan AI (FR-65) dan melakukan fallback aman saat AI gagal (NFR-07)', async () => {

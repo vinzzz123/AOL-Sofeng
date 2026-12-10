@@ -3,6 +3,19 @@ import type { MediaKind, SupportedImageMime, SupportedMediaMime } from './types'
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
 
+const IMAGE_BMFF_BRANDS = new Set([
+  'heic',
+  'heix',
+  'hevc',
+  'hevx',
+  'heim',
+  'heis',
+  'avif',
+  'avis',
+  'mif1',
+  'msf1',
+]);
+
 const MP4_BRANDS = new Set([
   'isom',
   'iso2',
@@ -90,6 +103,9 @@ export function detectMediaTypeFromBytes(bytes: Uint8Array): SupportedMediaMime 
       return null;
     }
     const majorBrand = readAscii(bytes, 8, 4);
+    if (IMAGE_BMFF_BRANDS.has(majorBrand)) {
+      return null;
+    }
     if (MP4_BRANDS.has(majorBrand)) {
       return 'video/mp4';
     }
@@ -229,11 +245,20 @@ export function parseMp4DurationSeconds(bytes: Uint8Array): number | null {
 }
 
 function shouldKeepJpegApp2(segmentPayload: Uint8Array): boolean {
-  return readAscii(segmentPayload, 0, 12) === 'ICC_PROFILE\0';
+  return segmentPayload.length >= 12 && readAscii(segmentPayload, 0, 12) === 'ICC_PROFILE\0';
 }
 
 function shouldKeepJpegApp14(segmentPayload: Uint8Array): boolean {
-  return readAscii(segmentPayload, 0, 5) === 'Adobe';
+  return segmentPayload.length >= 5 && readAscii(segmentPayload, 0, 5) === 'Adobe';
+}
+
+function isJpegSofMarker(marker: number): boolean {
+  return (
+    (marker >= 0xc0 && marker <= 0xc3) ||
+    (marker >= 0xc5 && marker <= 0xc7) ||
+    (marker >= 0xc9 && marker <= 0xcb) ||
+    (marker >= 0xcd && marker <= 0xcf)
+  );
 }
 
 function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
@@ -243,6 +268,8 @@ function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
 
   const out: Uint8Array[] = [bytes.subarray(0, 2)];
   let pos = 2;
+  let sawSof = false;
+  let sawSos = false;
 
   while (pos < bytes.length) {
     while (pos < bytes.length && bytes[pos] === 0xff && bytes[pos + 1] === 0xff) {
@@ -257,6 +284,9 @@ function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
 
     // Standalone markers: EOI, TEM, RST0..RST7
     if (marker === 0xd9) {
+      if (!sawSof || !sawSos) {
+        throw new Error('Data gambar JPEG tidak lengkap');
+      }
       out.push(bytes.subarray(pos, pos + 2));
       return concatUint8Arrays(out);
     }
@@ -277,8 +307,13 @@ function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
       throw new Error('Panjang segmen JPEG tidak valid');
     }
 
+    if (isJpegSofMarker(marker)) {
+      sawSof = true;
+    }
+
     // Start of Scan: salin header SOS + data entropy hingga marker non-stuffing berikutnya
     if (marker === 0xda) {
+      sawSos = true;
       let scanCursor = segEnd;
       while (scanCursor + 1 < bytes.length) {
         if (bytes[scanCursor] === 0xff) {
@@ -297,6 +332,9 @@ function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
       }
 
       if (scanCursor + 1 >= bytes.length) {
+        if (!sawSof) {
+          throw new Error('Data gambar JPEG tidak lengkap');
+        }
         out.push(bytes.subarray(pos));
         return concatUint8Arrays(out);
       }
@@ -318,6 +356,10 @@ function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
     pos = segEnd;
   }
 
+  if (!sawSof || !sawSos) {
+    throw new Error('Data gambar JPEG tidak lengkap');
+  }
+
   return concatUint8Arrays(out);
 }
 
@@ -328,6 +370,9 @@ function stripPngMetadata(bytes: Uint8Array): Uint8Array {
 
   const out: Uint8Array[] = [bytes.subarray(0, 8)];
   let pos = 8;
+  let sawIhdr = false;
+  let sawIdat = false;
+  let sawIend = false;
 
   while (pos < bytes.length) {
     if (pos + 12 > bytes.length) {
@@ -342,14 +387,29 @@ function stripPngMetadata(bytes: Uint8Array): Uint8Array {
       throw new Error(`Panjang chunk PNG ${chunkType} tidak valid`);
     }
 
+    if (!sawIhdr && chunkType !== 'IHDR') {
+      throw new Error('Chunk pertama PNG harus IHDR');
+    }
+    if (chunkType === 'IHDR') {
+      sawIhdr = true;
+    }
+    if (chunkType === 'IDAT') {
+      sawIdat = true;
+    }
+
     if (!PNG_STRIP_CHUNKS.has(chunkType)) {
       out.push(bytes.subarray(pos, chunkEnd));
     }
 
     pos = chunkEnd;
     if (chunkType === 'IEND') {
+      sawIend = true;
       break;
     }
+  }
+
+  if (!sawIhdr || !sawIdat || !sawIend) {
+    throw new Error('Struktur chunk PNG tidak lengkap');
   }
 
   return concatUint8Arrays(out);
@@ -362,6 +422,7 @@ function stripWebpMetadata(bytes: Uint8Array): Uint8Array {
 
   const chunks: Uint8Array[] = [];
   let pos = 12;
+  let hasImageChunk = false;
 
   while (pos < bytes.length) {
     if (pos + 8 > bytes.length) {
@@ -377,6 +438,10 @@ function stripWebpMetadata(bytes: Uint8Array): Uint8Array {
       throw new Error(`Panjang chunk WebP ${fourCC} tidak valid`);
     }
 
+    if (fourCC === 'VP8 ' || fourCC === 'VP8L' || fourCC === 'VP8X') {
+      hasImageChunk = true;
+    }
+
     const actualEnd = Math.min(chunkEnd, bytes.length);
     if (fourCC !== 'EXIF' && fourCC !== 'XMP ') {
       const slice = new Uint8Array(bytes.subarray(pos, actualEnd));
@@ -388,6 +453,10 @@ function stripWebpMetadata(bytes: Uint8Array): Uint8Array {
     }
 
     pos = chunkEnd;
+  }
+
+  if (!hasImageChunk) {
+    throw new Error('Chunk gambar WebP tidak ditemukan');
   }
 
   const body = concatUint8Arrays(chunks);

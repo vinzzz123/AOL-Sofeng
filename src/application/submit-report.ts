@@ -115,6 +115,15 @@ export async function submitReportUseCase(
     verifiedAttachments.push(descriptor);
   }
 
+  const usedPaths = (await deps.repo.findUsedStoragePaths?.([...seenPaths])) ?? [];
+  if (usedPaths.length > 0) {
+    throw new AppError(
+      'ATTACHMENT_ALREADY_USED',
+      409,
+      'Token bukti unggahan sudah pernah digunakan pada laporan lain',
+    );
+  }
+
   // FR-05: batasi maksimal 5 laporan per nomor HP per hari
   const limitSubject = actor.phone ?? actor.id;
   const limit = await checkReportDailyLimit(deps.rateLimiter, limitSubject);
@@ -149,45 +158,63 @@ export async function submitReportUseCase(
     prioritySource: 'baseline',
   });
 
-  const laporan = await deps.repo.createLaporan({
-    kasusId: kasus.id,
-    reporterId: actor.id,
-    damageType: input.damageType,
-    description: cleanDescription,
-    lat: input.lat,
-    lng: input.lng,
-  });
-
-  for (const attachment of verifiedAttachments) {
-    await deps.repo.addBukti({
+  let laporanId: string | undefined;
+  let laporanCreatedAt: string;
+  try {
+    const laporan = await deps.repo.createLaporan({
       kasusId: kasus.id,
-      laporanId: laporan.id,
-      stage: 'laporan',
-      mediaKind: attachment.mediaKind,
-      mimeType: attachment.mimeType,
-      storagePath: attachment.storagePath,
-      sizeBytes: attachment.sizeBytes,
-      durationSeconds: attachment.durationSeconds,
-      exifStripped: attachment.exifStripped,
-      uploadedBy: actor.id,
+      reporterId: actor.id,
+      damageType: input.damageType,
+      description: cleanDescription,
+      lat: input.lat,
+      lng: input.lng,
     });
-  }
+    laporanId = laporan.id;
+    laporanCreatedAt = laporan.createdAt;
 
-  await deps.repo.addStatusEvent({
-    kasusId: kasus.id,
-    fromStatus: null,
-    toStatus: 'DILAPORKAN',
-    actorId: actor.id,
-    actorRole: 'warga',
-    note: 'Laporan baru diterima sistem',
-  });
+    for (const attachment of verifiedAttachments) {
+      await deps.repo.addBukti({
+        kasusId: kasus.id,
+        laporanId: laporan.id,
+        stage: 'laporan',
+        mediaKind: attachment.mediaKind,
+        mimeType: attachment.mimeType,
+        storagePath: attachment.storagePath,
+        sizeBytes: attachment.sizeBytes,
+        durationSeconds: attachment.durationSeconds,
+        exifStripped: attachment.exifStripped,
+        uploadedBy: actor.id,
+      });
+    }
+
+    await deps.repo.addStatusEvent({
+      kasusId: kasus.id,
+      fromStatus: null,
+      toStatus: 'DILAPORKAN',
+      actorId: actor.id,
+      actorRole: 'warga',
+      note: 'Laporan baru diterima sistem',
+    });
+  } catch (err) {
+    await deps.repo.rollbackReportCreation?.({ kasusId: kasus.id, laporanId }).catch(() => {});
+    const msg = err instanceof Error ? err.message : '';
+    if (msg.includes('bukti_storage_path_key') || msg.includes('sudah digunakan')) {
+      throw new AppError(
+        'ATTACHMENT_ALREADY_USED',
+        409,
+        'Token bukti unggahan sudah pernah digunakan pada laporan lain',
+      );
+    }
+    throw err;
+  }
 
   await deps.rateLimiter.recordEvent('report_daily', limitSubject);
 
+  const savedLaporanId = laporanId;
   const runBackground = async (): Promise<void> => {
     try {
       await triggerAiAfterReportSaved({
-        laporanId: laporan.id,
+        laporanId: savedLaporanId,
         kasusId: kasus.id,
         deps: {
           repo: deps.repo,
@@ -207,10 +234,10 @@ export async function submitReportUseCase(
   }
 
   return {
-    laporanId: laporan.id,
+    laporanId: savedLaporanId,
     kasusId: kasus.id,
     status: 'DILAPORKAN',
-    createdAt: laporan.createdAt,
+    createdAt: laporanCreatedAt,
     aiPending: true,
   };
 }

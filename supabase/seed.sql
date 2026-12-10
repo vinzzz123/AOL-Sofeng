@@ -20,6 +20,10 @@ INSERT INTO auth.users (
   encrypted_password,
   email_confirmed_at,
   phone_confirmed_at,
+  confirmation_token,
+  recovery_token,
+  email_change_token_new,
+  email_change,
   raw_app_meta_data,
   raw_user_meta_data,
   created_at,
@@ -36,6 +40,10 @@ VALUES
     crypt('DemoStaff123!', gen_salt('bf')),
     now(),
     NULL,
+    '',
+    '',
+    '',
+    '',
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{"role":"koordinator","display_name":"Ketua RW 05 (Contoh)"}'::jsonb,
     now() - interval '30 days',
@@ -51,6 +59,10 @@ VALUES
     crypt('DemoStaff123!', gen_salt('bf')),
     now(),
     NULL,
+    '',
+    '',
+    '',
+    '',
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{"role":"petugas","display_name":"Petugas Lapangan 1 (Contoh)"}'::jsonb,
     now() - interval '30 days',
@@ -66,6 +78,10 @@ VALUES
     crypt('DemoStaff123!', gen_salt('bf')),
     now(),
     NULL,
+    '',
+    '',
+    '',
+    '',
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{"role":"petugas","display_name":"Petugas Lapangan 2 (Contoh)"}'::jsonb,
     now() - interval '30 days',
@@ -81,6 +97,10 @@ VALUES
     NULL,
     NULL,
     now(),
+    '',
+    '',
+    '',
+    '',
     '{"provider":"phone","providers":["phone"]}'::jsonb,
     '{"role":"warga","display_name":"Warga Contoh 1"}'::jsonb,
     now() - interval '25 days',
@@ -96,6 +116,10 @@ VALUES
     NULL,
     NULL,
     now(),
+    '',
+    '',
+    '',
+    '',
     '{"provider":"phone","providers":["phone"]}'::jsonb,
     '{"role":"warga","display_name":"Warga"}'::jsonb,
     now() - interval '25 days',
@@ -111,12 +135,35 @@ VALUES
     NULL,
     NULL,
     now(),
+    '',
+    '',
+    '',
+    '',
     '{"provider":"phone","providers":["phone"]}'::jsonb,
     '{"role":"warga","display_name":"Warga Contoh 3"}'::jsonb,
     now() - interval '25 days',
     now() - interval '25 days'
   )
 ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO auth.identities (
+  id,
+  user_id,
+  provider_id,
+  identity_data,
+  provider,
+  last_sign_in_at,
+  created_at,
+  updated_at
+)
+VALUES
+  ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', '{"sub":"00000000-0000-4000-8000-000000000001","email":"koordinator.demo@laporrw.local","email_verified":true}'::jsonb, 'email', now(), now(), now()),
+  ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', '{"sub":"00000000-0000-4000-8000-000000000002","email":"petugas1.demo@laporrw.local","email_verified":true}'::jsonb, 'email', now(), now(), now()),
+  ('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000003', '{"sub":"00000000-0000-4000-8000-000000000003","email":"petugas2.demo@laporrw.local","email_verified":true}'::jsonb, 'email', now(), now(), now()),
+  ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000011', '+628110000011', '{"sub":"00000000-0000-4000-8000-000000000011","phone":"+628110000011","phone_verified":true}'::jsonb, 'phone', now(), now(), now()),
+  ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000012', '+628110000012', '{"sub":"00000000-0000-4000-8000-000000000012","phone":"+628110000012","phone_verified":true}'::jsonb, 'phone', now(), now(), now()),
+  ('00000000-0000-4000-8000-000000000013', '00000000-0000-4000-8000-000000000013', '+628110000013', '{"sub":"00000000-0000-4000-8000-000000000013","phone":"+628110000013","phone_verified":true}'::jsonb, 'phone', now(), now(), now())
+ON CONFLICT DO NOTHING;
 
 -- 2. Profil public.users (1 Koordinator, 2 Petugas, 3 Warga contoh)
 INSERT INTO public.users (id, phone, email, display_name, role, consent_accepted_at, is_active)
@@ -243,7 +290,9 @@ VALUES
   ('KS-0002', '00000000-0000-4000-8000-000000000002', -6.2020, 106.7834, 126.8, true, 3, 2.5, true, NULL, 'Parkir di ujung jalan, sinyal GPS sempat bergeser', now() - interval '2 days 12 hours'),
   ('KS-0003', '00000000-0000-4000-8000-000000000002', -6.20122, 106.78202, 3.1, false, 4, 4.0, true, NULL, 'Perlu 2 petugas dan tangga pemangkasan', now() - interval '4 days 18 hours'),
   ('KS-0004', '00000000-0000-4000-8000-000000000003', -6.20451, 106.77902, 2.4, false, 3, 3.0, true, NULL, 'Saluran tersumbat sedimen padat', now() - interval '21 days 6 hours'),
-  ('KS-0010', '00000000-0000-4000-8000-000000000002', -6.19811, 106.78611, 1.6, false, NULL, NULL, false, 'Tidak ditemukan kerusakan saat pengecekan lokasi', 'Sudah dicek bersama ketua RT setempat', now() - interval '8 days 18 hours')
+  ('KS-0008', '00000000-0000-4000-8000-000000000002', -6.19752, 106.78652, 3.1, false, 3, 2.5, true, NULL, 'Rantai ayunan berkarat dan baut kendor', now() - interval '5 days 12 hours'),
+  ('KS-0010', '00000000-0000-4000-8000-000000000002', -6.19811, 106.78611, 1.6, false, NULL, NULL, false, 'Tidak ditemukan kerusakan saat pengecekan lokasi', 'Sudah dicek bersama ketua RT setempat', now() - interval '8 days 18 hours'),
+  ('KS-0015', '00000000-0000-4000-8000-000000000003', -6.19791, 106.78722, 2.4, false, 2, 2.0, true, NULL, 'Kebocoran di sudut seng atap balai warga', now() - interval '6 days 12 hours')
 ON CONFLICT (kasus_id) DO NOTHING;
 
 -- 7. Contoh penilaian (biaya hanya tampil untuk staf)
@@ -254,21 +303,26 @@ INSERT INTO public.penilaian (
 VALUES
   ('KS-0003', '00000000-0000-4000-8000-000000000002', 4.0, 350000, 'Gergaji mesin, tali pengaman, tangga lipat, karung', 2, 'Butuh 2 petugas karena dekat kabel listrik', NULL, NULL, now() - interval '4 days 10 hours'),
   ('KS-0004', '00000000-0000-4000-8000-000000000003', 3.0, 200000, 'Cangkul, pengki, karung sedimen, sarung tangan', 2, 'Pembersihan menyeluruh 15 meter saluran', 3.5, 195000, now() - interval '20 days 20 hours'),
-  ('KS-0008', '00000000-0000-4000-8000-000000000003', 2.5, 275000, 'Rantai galvanis 2 meter, baut M10, cat anti karat', 1, 'Penggantian rantai sisi kiri', NULL, NULL, now() - interval '5 days')
+  ('KS-0008', '00000000-0000-4000-8000-000000000003', 2.5, 275000, 'Rantai galvanis 2 meter, baut M10, cat anti karat', 1, 'Penggantian rantai sisi kiri', NULL, NULL, now() - interval '5 days'),
+  ('KS-0015', '00000000-0000-4000-8000-000000000003', 2.0, 180000, 'Lem anti bocor, seng tambalan, paku payung', 1, 'Tambal atap sudut kanan balai warga', NULL, NULL, now() - interval '6 days')
 ON CONFLICT (kasus_id) DO NOTHING;
 
 -- 8. Contoh jadwal perbaikan (termasuk jadwal 2 petugas untuk KS-0003)
 INSERT INTO public.jadwal (id, kasus_id, scheduled_start, scheduled_end, from_ai_suggestion, approved_by, notes)
 VALUES
   ('10000000-0000-4000-8000-000000000001', 'KS-0003', date_trunc('day', now() + interval '1 day') + interval '9 hours', date_trunc('day', now() + interval '1 day') + interval '13 hours', false, '00000000-0000-4000-8000-000000000001', 'Prioritas P1 pemangkasan pohon dengan 2 petugas'),
-  ('10000000-0000-4000-8000-000000000002', 'KS-0015', date_trunc('day', now() + interval '2 days') + interval '10 hours', date_trunc('day', now() + interval '2 days') + interval '12 hours', false, '00000000-0000-4000-8000-000000000001', 'Perbaikan atap balai warga')
+  ('10000000-0000-4000-8000-000000000002', 'KS-0015', date_trunc('day', now() + interval '2 days') + interval '10 hours', date_trunc('day', now() + interval '2 days') + interval '12 hours', false, '00000000-0000-4000-8000-000000000001', 'Perbaikan atap balai warga'),
+  ('10000000-0000-4000-8000-000000000003', 'KS-0004', date_trunc('day', now() - interval '19 days') + interval '8 hours', date_trunc('day', now() - interval '19 days') + interval '11 hours', false, '00000000-0000-4000-8000-000000000001', 'Pembersihan saluran selesai'),
+  ('10000000-0000-4000-8000-000000000004', 'KS-0008', date_trunc('day', now()) + interval '9 hours', date_trunc('day', now()) + interval '12 hours', false, '00000000-0000-4000-8000-000000000001', 'Perbaikan ayunan sedang dikerjakan')
 ON CONFLICT (kasus_id) DO NOTHING;
 
 INSERT INTO public.jadwal_petugas (jadwal_id, petugas_id)
 VALUES
   ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'),
   ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003'),
-  ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003')
+  ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003'),
+  ('10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000003'),
+  ('10000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000003')
 ON CONFLICT DO NOTHING;
 
 -- 9. Riwayat timeline status kasus (ditampilkan ke publik berdasarkan actor_role, tanpa nama staf)

@@ -197,6 +197,27 @@ describe('Domain Media Validation, MP4 Duration, dan EXIF Stripper', () => {
     expect(clean[20]! & 0x0c).toBe(0);
   });
 
+  it('menolak file palsu/korup tanpa struktur gambar lengkap dan menolak container HEIC/AVIF', () => {
+    const fakeJpeg = concatBytes([new Uint8Array([0xff, 0xd8]), makeJpegSegment(0xe1, asciiBytes('Exif\0\0'))]);
+    expect(() => validateAndSanitizeUpload({ bytes: fakeJpeg })).toThrow(/tidak lengkap/);
+
+    const fakePngNoIdat = concatBytes([
+      new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      makePngChunk('IHDR', new Uint8Array(13).fill(1)),
+      makePngChunk('IEND', new Uint8Array(0)),
+    ]);
+    expect(() => validateAndSanitizeUpload({ bytes: fakePngNoIdat })).toThrow(/tidak lengkap/);
+
+    const emptyWebp = concatBytes([asciiBytes('RIFF'), new Uint8Array([4, 0, 0, 0]), asciiBytes('WEBP')]);
+    expect(() => validateAndSanitizeUpload({ bytes: emptyWebp })).toThrow(/WebP/);
+
+    const fakeHeic = makeIsoBox(
+      'ftyp',
+      concatBytes([asciiBytes('heic'), new Uint8Array(4), asciiBytes('mif1isom')]),
+    );
+    expect(detectMediaTypeFromBytes(fakeHeic)).toBeNull();
+  });
+
   it('membaca durasi MP4 v0/v1 dan menolak video > 30 detik atau korup (FR-14)', () => {
     const mp4ValidV0 = buildSyntheticMp4({ timescale: 1000, duration: 29_500, version: 0 });
     expect(parseMp4DurationSeconds(mp4ValidV0)).toBeCloseTo(29.5, 2);

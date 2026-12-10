@@ -15,11 +15,11 @@ const ListKasusQuerySchema = z.object({
 export async function GET(request: NextRequest) {
   try {
     const rawParams = {
-      status: request.nextUrl.searchParams.get('status') ?? undefined,
-      damageType: request.nextUrl.searchParams.get('damageType') ?? undefined,
-      priority: request.nextUrl.searchParams.get('priority') ?? undefined,
-      page: request.nextUrl.searchParams.get('page') ?? undefined,
-      pageSize: request.nextUrl.searchParams.get('pageSize') ?? undefined,
+      status: request.nextUrl.searchParams.get('status') || undefined,
+      damageType: request.nextUrl.searchParams.get('damageType') || undefined,
+      priority: request.nextUrl.searchParams.get('priority') || undefined,
+      page: request.nextUrl.searchParams.get('page') || undefined,
+      pageSize: request.nextUrl.searchParams.get('pageSize') || undefined,
     };
 
     const parsed = ListKasusQuerySchema.parse(rawParams);

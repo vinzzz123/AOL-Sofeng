@@ -15,8 +15,9 @@ import { InMemoryRateLimitRepository } from '@/infrastructure/repositories/rate-
 function makeMinimalValidPng(): Uint8Array {
   const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
   const ihdr = [0, 0, 0, 13, 73, 72, 68, 82, ...new Array(13).fill(1), 0, 0, 0, 0];
+  const idat = [0, 0, 0, 4, 73, 68, 65, 84, 1, 2, 3, 4, 0, 0, 0, 0];
   const iend = [0, 0, 0, 0, 73, 69, 78, 68, 0, 0, 0, 0];
-  return new Uint8Array([...sig, ...ihdr, ...iend]);
+  return new Uint8Array([...sig, ...ihdr, ...idat, ...iend]);
 }
 
 function makeWarga(id: string, phone: string, consentAcceptedAt: string | null = '2026-12-10T00:00:00.000Z'): User {
@@ -80,6 +81,33 @@ describe('Application Auth, Upload Verification & SubmitReport', () => {
     });
     expect(verified.user.role).toBe('warga');
     expect(verified.user.displayName).toBe('Warga');
+
+    // Akun warga yang dinonaktifkan (isActive = false) tidak boleh aktif kembali lewat OTP
+    repo.seedUser({
+      id: 'warga-inactive',
+      phone: '+628110000099',
+      email: null,
+      displayName: 'Warga Nonaktif',
+      role: 'warga',
+      consentAcceptedAt: '2026-12-10T00:00:00.000Z',
+      isActive: false,
+      createdAt: '2026-12-10T00:00:00.000Z',
+      updatedAt: '2026-12-10T00:00:00.000Z',
+    });
+    let signedOutInactive = false;
+    await expect(
+      verifyOtpUseCase({
+        phone: '08110000099',
+        token: '123456',
+        consentAccepted: true,
+        verifyOtp: async () => ({ userId: 'warga-inactive' }),
+        signOut: async () => {
+          signedOutInactive = true;
+        },
+        repo,
+      }),
+    ).rejects.toMatchObject({ status: 403, code: 'ACCOUNT_INACTIVE' });
+    expect(signedOutInactive).toBe(true);
   });
 
   it('membatasi pembuatan akun staff hanya oleh koordinator (FR-04)', async () => {
@@ -275,6 +303,22 @@ describe('Application Auth, Upload Verification & SubmitReport', () => {
     const provKasus2 = await repo.getKasusById(res2.kasusId);
     expect(provKasus2?.status).toBe('DITOLAK');
     expect(provKasus2?.duplicateFlag).toBe('merged');
+
+    // Replay token bukti yang sudah pernah dipakai harus ditolak 409 tanpa membuat kasus/laporan yatim
+    await expect(
+      submitReportUseCase(
+        {
+          actor: wargaA,
+          damageType: 'jalan_rusak',
+          description: 'Mencoba replay token bukti yang sudah dipakai',
+          lat: -6.2005,
+          lng: 106.7825,
+          attachmentTokens: [verifiedUploadA.verificationToken],
+        },
+        { repo, aiRuns: repo, rateLimiter: limiter, scheduleBackground: () => {} },
+      ),
+    ).rejects.toMatchObject({ status: 409, code: 'ATTACHMENT_ALREADY_USED' });
+    expect(await repo.getKasusById('KS-0003')).toBeNull();
 
     // Uji batas 5 laporan per nomor HP per hari untuk warga A (sudah kirim 1, kirim 4 lagi -> ke-6 ditolak 429)
     for (let i = 0; i < 4; i += 1) {

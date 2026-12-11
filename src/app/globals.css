@@ -1,0 +1,44 @@
+@import 'tailwindcss';
+
+/* Palet LaporRW: Community Repair & Professional */
+@theme inline {
+  --color-forest: #173b35;
+  --color-brand: #247c68;
+  --color-brand-dark: #1d6656;
+  --color-teal: #49a99a;
+  --color-soft: #eaf3ef;
+  --color-canvas: #f7f9f8;
+  --color-ink: #34433f;
+  --color-muted: #4a5a52;
+  --color-line: #e1e8e3;
+
+  /* Warna status: dipisah dari hijau merek supaya mudah dibedakan */
+  --color-info: #3984c6;
+  --color-info-soft: #e3eef8;
+  --color-info-ink: #1f5d94;
+  --color-progress: #e99a35;
+  --color-progress-soft: #fcefd9;
+  --color-progress-ink: #8a5410;
+  --color-done: #16a36a;
+  --color-done-soft: #ddf3e8;
+  --color-done-ink: #0e6f47;
+  --color-danger: #dc5555;
+  --color-danger-soft: #fbe3e3;
+  --color-danger-ink: #a12f2f;
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-heading: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-heading);
+    color: var(--color-forest);
+  }
+}

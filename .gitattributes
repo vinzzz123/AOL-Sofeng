@@ -1,0 +1,8 @@
+# Keep LF line endings on every OS so tests that read files (e.g. SQL migrations) behave the same on Windows and CI.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.mp4 binary

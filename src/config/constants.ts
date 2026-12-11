@@ -118,11 +118,51 @@ export const WORKING_HOURS = {
 } as const;
 
 export const AI_CONFIG = {
-  // shortcut: default model placeholder untuk AiService Vincent, override lewat env ANTHROPIC_MODEL bila perlu
-  defaultModel: 'claude-sonnet-4-5',
+  // Keputusan tim 2026-12-08: Claude Opus 5.5 dengan effort rendah. Ganti lewat env ANTHROPIC_MODEL
+  // ke model yang lebih murah hanya setelah set akurasi menunjukkan hasilnya tetap layak.
+  defaultModel: 'claude-opus-5-5',
   effort: 'low',
-  timeoutMs: 20_000,
+  // Panggilan berjalan di latar belakang (after()), jadi batas waktunya boleh longgar; satu kali ulang (FR-66)
+  timeoutMs: 30_000,
   maxRetries: 1,
+  maxOutputTokens: 4096,
   maxCandidates: DUPLICATE_MAX_CANDIDATES,
   reasonMaxChars: 200,
+  candidateDescriptionMaxChars: 300,
+  maxImagesPerKasus: 3,
+  maxImagesPerCandidate: 1,
+  signedImageUrlTtlSeconds: 120,
+  // Batas biaya harian (zona Asia/Jakarta) untuk seluruh panggilan AI; override lewat env AI_DAILY_BUDGET_USD
+  dailyBudgetUsd: 3,
+} as const;
+
+// Harga per 1 juta token (USD), dipakai untuk estimasi biaya di log ai_runs dan batas biaya harian.
+// Model yang tidak ada di tabel memakai tarif tertinggi agar estimasi tidak pernah terlalu rendah.
+export const AI_MODEL_PRICING_USD_PER_MTOK: Readonly<Record<string, { input: number; output: number }>> = {
+  'claude-opus-5-5': { input: 4, output: 20 },
+  'claude-opus-5': { input: 5, output: 25 },
+  'claude-opus-4-8': { input: 5, output: 25 },
+  'claude-sonnet-5-5': { input: 2, output: 10 },
+  'claude-sonnet-5': { input: 2, output: 10 },
+  'claude-haiku-5-5': { input: 0.1, output: 0.5 },
+};
+
+// Jawaban AI untuk duplikat memakai tingkat keyakinan kata; angka ini disimpan sebagai ai_similarity_score
+export const DUPLICATE_CONFIDENCE_SCORES = {
+  high: 0.9,
+  medium: 0.65,
+  low: 0.35,
+} as const;
+
+export const SCHEDULE_SUGGESTION = {
+  horizonDays: 7,
+  stepMinutes: 30,
+} as const;
+
+export const HOTSPOT_CONFIG = {
+  clusterRadiusMeters: 50,
+  minCasesPerHotspot: 2,
+  quickReturnDays: 30,
+  topN: 5,
+  lookbackDays: 180,
 } as const;

@@ -1,0 +1,109 @@
+'use client';
+
+import { Film, X } from 'lucide-react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { UPLOAD_LIMITS } from '@/config/constants';
+import { mediaKind, readVideoMeta, validateCount, validateMedia, type MediaKind } from '@/lib/media';
+
+export interface MediaItem {
+  id: string;
+  file: File;
+  kind: MediaKind;
+  /** Foto: berkasnya sendiri. Video: satu frame JPEG hasil ambil gambar di browser. */
+  previewUrl: string | null;
+}
+
+interface Props {
+  items: MediaItem[];
+  onChange: (items: MediaItem[]) => void;
+  error?: string;
+  disabled?: boolean;
+}
+
+const ACCEPT = [...UPLOAD_LIMITS.allowedImageMimes, ...UPLOAD_LIMITS.allowedVideoMimes].join(',');
+
+export function MediaPicker({ items, onChange, error, disabled }: Props) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const itemsRef = useRef(items);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  // Bebaskan URL pratinjau saat komponen dilepas.
+  useEffect(() => () => itemsRef.current.forEach((i) => i.previewUrl && URL.revokeObjectURL(i.previewUrl)), []);
+
+  async function onPick(e: ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    setMessage(null);
+    const countError = validateCount(items.length, picked.length);
+    if (countError) return setMessage(countError);
+
+    const next: MediaItem[] = [];
+    for (const file of picked) {
+      const kind = mediaKind(file.type);
+      let duration: number | null = null;
+      let previewUrl: string | null = null;
+      if (kind === 'video') {
+        try {
+          const meta = await readVideoMeta(file);
+          duration = meta.durationSeconds;
+          previewUrl = meta.frame ? URL.createObjectURL(meta.frame) : null;
+        } catch {
+          return setMessage(`${file.name}: video tidak dapat dibaca.`);
+        }
+      }
+      const problem = validateMedia(file, duration);
+      if (problem || !kind) {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        return setMessage(`${file.name}: ${problem ?? 'format tidak didukung.'}`);
+      }
+      if (kind === 'photo') previewUrl = URL.createObjectURL(file);
+      next.push({ id: `${file.name}-${file.size}-${file.lastModified}`, file, kind, previewUrl });
+    }
+    onChange([...items, ...next]);
+  }
+
+  function remove(id: string) {
+    const gone = items.find((i) => i.id === id);
+    if (gone?.previewUrl) URL.revokeObjectURL(gone.previewUrl);
+    onChange(items.filter((i) => i.id !== id));
+  }
+
+  return (
+    <div>
+      <span className="mb-1.5 block text-sm font-medium">Foto atau video (1-3 berkas)</span>
+      <ul className="grid grid-cols-3 gap-2.5">
+        {items.map((item) => (
+          <li key={item.id} className="relative aspect-square overflow-hidden rounded-2xl border-2 border-brand bg-[#dce8e1]">
+            {item.previewUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal dari blob
+              <img src={item.previewUrl} alt={`Pratinjau ${item.file.name}`} className="size-full object-cover" />
+            ) : (
+              <Film aria-hidden className="m-auto size-full p-8 text-muted" />
+            )}
+            {item.kind === 'video' && <span className="absolute bottom-1.5 left-1.5 rounded bg-forest/80 px-1.5 text-xs font-semibold text-white">Video</span>}
+            <button type="button" aria-label={`Hapus ${item.file.name}`} onClick={() => remove(item.id)} disabled={disabled} className="absolute right-1 top-1 flex size-8 items-center justify-center rounded-full bg-white/90 text-forest">
+              <X aria-hidden className="size-4" />
+            </button>
+          </li>
+        ))}
+        {items.length < UPLOAD_LIMITS.maxFiles && (
+          <li>
+            <button type="button" onClick={() => inputRef.current?.click()} disabled={disabled} className="flex aspect-square w-full items-center justify-center rounded-2xl border-2 border-dashed border-[#9fb0a6] bg-white text-sm text-muted hover:bg-soft">
+              + Tambah
+            </button>
+          </li>
+        )}
+      </ul>
+      <input ref={inputRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1} aria-label="Pilih foto atau video" onChange={onPick} />
+      <p className="mt-2 text-sm text-muted">JPG, PNG, WebP maks 5 MB. Video MP4 maks 30 detik, 50 MB.</p>
+      {(message || error) && (
+        <p role="alert" className="mt-1.5 text-sm font-medium text-danger-ink">
+          {message ?? error}
+        </p>
+      )}
+    </div>
+  );
+}

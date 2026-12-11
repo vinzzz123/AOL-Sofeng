@@ -29,3 +29,8 @@ export function formatRelativeId(iso: string, now: Date = new Date()): string {
   if (hours < 24) return `${hours} jam lalu`;
   return `${Math.floor(hours / 24)} hari lalu`;
 }
+
+/** Tanggal pendek Bahasa Indonesia (zona Jakarta), mis. "4 Des". */
+export function formatDateId(iso: string): string {
+  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }).format(new Date(iso));
+}

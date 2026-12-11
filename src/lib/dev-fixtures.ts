@@ -1,4 +1,4 @@
-import type { PublicKasusSummary } from '@/domain/types';
+import type { MyLaporanItem, PublicKasusSummary } from '@/domain/types';
 
 /** Data contoh untuk pengembangan tampilan saat Supabase belum dikonfigurasi. Bukan data nyata. */
 export const DEV_KASUS: PublicKasusSummary[] = [
@@ -10,4 +10,12 @@ export const DEV_KASUS: PublicKasusSummary[] = [
   { id: 'KS-0005', damageType: 'sampah_menumpuk', lat: -6.2, lng: 106.78, addressHint: 'Jl. Anggrek RW 04 (Contoh)', status: 'SELESAI', priorityScore: 18, priorityLabel: 'P4', priorityReason: 'Sampah menumpuk di tikungan', severity: 1, distinctReporters: 2, rejectedReason: null, createdAt: '2026-11-28T09:00:00.000Z', updatedAt: '2026-11-28T09:00:00.000Z' },
   { id: 'KS-0014', damageType: 'fasilitas_rusak', lat: -6.2, lng: 106.78, addressHint: 'Taman RW 02 (Contoh)', status: 'TERVERIFIKASI', priorityScore: 52, priorityLabel: 'P2', priorityReason: 'Ayunan patah di taman bermain', severity: 3, distinctReporters: 2, rejectedReason: null, createdAt: '2026-12-07T15:00:00.000Z', updatedAt: '2026-12-07T15:00:00.000Z' },
   { id: 'KS-0021', damageType: 'jalan_rusak', lat: -6.2, lng: 106.78, addressHint: 'Jl. Dahlia RW 06 (Contoh)', status: 'DILAPORKAN', priorityScore: 33, priorityLabel: 'P3', priorityReason: 'Aspal retak memanjang', severity: null, distinctReporters: 1, rejectedReason: null, createdAt: '2026-12-10T06:45:00.000Z', updatedAt: '2026-12-10T06:45:00.000Z' },
+];
+
+/** Laporan contoh milik warga untuk tampilan Laporan Saya saat Supabase belum dikonfigurasi. */
+export const DEV_MY_LAPORAN: MyLaporanItem[] = [
+  { laporanId: 'LP-0052', kasusId: 'KS-0023', damageType: 'lampu_mati', description: 'Lampu jalan di gang 4 mati sejak kemarin malam.', lat: -6.2, lng: 106.78, createdAt: '2026-12-11T03:10:00.000Z', kasusStatus: 'MENUNGGU_VERIFIKASI', priorityLabel: 'P3', distinctReporters: 2, wasMerged: false, possibleDuplicateOf: null, evidenceCount: 1 },
+  { laporanId: 'LP-0045', kasusId: 'KS-0012', damageType: 'jalan_rusak', description: 'Lubang sedalam 15 cm di depan sekolah.', lat: -6.2, lng: 106.78, createdAt: '2026-12-04T08:12:00.000Z', kasusStatus: 'DIJADWALKAN', priorityLabel: 'P2', distinctReporters: 7, wasMerged: true, possibleDuplicateOf: null, evidenceCount: 2 },
+  { laporanId: 'LP-0031', kasusId: 'KS-0008', damageType: 'saluran_tersumbat', description: 'Got dekat pasar tersumbat dan menggenang.', lat: -6.2, lng: 106.78, createdAt: '2026-12-01T10:00:00.000Z', kasusStatus: 'DALAM_PENILAIAN', priorityLabel: 'P4', distinctReporters: 1, wasMerged: false, possibleDuplicateOf: null, evidenceCount: 1 },
+  { laporanId: 'LP-0020', kasusId: 'KS-0005', damageType: 'sampah_menumpuk', description: 'Sampah menumpuk di tikungan Jl. Anggrek.', lat: -6.2, lng: 106.78, createdAt: '2026-11-28T09:00:00.000Z', kasusStatus: 'SELESAI', priorityLabel: 'P4', distinctReporters: 2, wasMerged: true, possibleDuplicateOf: null, evidenceCount: 1 },
 ];

@@ -3,10 +3,13 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { z } from 'zod/v4';
 import { AI_CONFIG } from '@/config/constants';
 
-/** Gambar untuk AI: URL bertanda tangan singkat dari storage (foto tidak dibuffer di server). */
-export interface LlmImage {
-  url: string;
-}
+/**
+ * Gambar untuk AI. Di aplikasi: URL bertanda tangan singkat dari storage (foto tidak dibuffer di server).
+ * Base64 hanya untuk set akurasi yang membaca foto lokal (evals/photos).
+ */
+export type LlmImage =
+  | { url: string }
+  | { base64: string; mediaType: 'image/jpeg' | 'image/png' | 'image/webp' };
 
 export type LlmContentPart = { type: 'text'; text: string } | { type: 'image'; image: LlmImage };
 
@@ -91,7 +94,13 @@ export class AnthropicStructuredLlm implements StructuredLlm {
     const content: Anthropic.Beta.BetaContentBlockParam[] = request.content.map((part) =>
       part.type === 'text'
         ? { type: 'text', text: part.text }
-        : { type: 'image', source: { type: 'url', url: part.image.url } },
+        : {
+            type: 'image',
+            source:
+              'url' in part.image
+                ? { type: 'url', url: part.image.url }
+                : { type: 'base64', media_type: part.image.mediaType, data: part.image.base64 },
+          },
     );
 
     const response = await this.client.beta.messages.create(

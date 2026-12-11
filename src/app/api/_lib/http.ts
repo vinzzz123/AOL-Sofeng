@@ -5,6 +5,8 @@ import { SupabaseConfigError } from '@/infrastructure/supabase/client';
 import { createSupabaseAdminClient } from '@/infrastructure/supabase/admin';
 import { SupabaseKasusRepository } from '@/infrastructure/repositories/supabase-kasus-repository';
 import { SupabaseRateLimitRepository } from '@/infrastructure/repositories/rate-limiter';
+import { SupabaseAiCorrectionRepository } from '@/infrastructure/repositories/supabase-ai-correction-repository';
+import { createAiService } from '@/infrastructure/ai/factory';
 
 export async function readValidatedJson<T extends z.ZodTypeAny>(
   request: Request,
@@ -107,5 +109,7 @@ export function createServerDeps() {
   const adminClient = createSupabaseAdminClient();
   const repo = new SupabaseKasusRepository(adminClient);
   const rateLimiter = new SupabaseRateLimitRepository(adminClient);
-  return { adminClient, repo, aiRuns: repo, rateLimiter };
+  const corrections = new SupabaseAiCorrectionRepository(adminClient);
+  const aiService = createAiService({ adminClient, aiRuns: repo });
+  return { adminClient, repo, aiRuns: repo, rateLimiter, corrections, aiService };
 }

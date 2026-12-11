@@ -171,6 +171,26 @@ export interface AiRun {
   createdAt: string;
 }
 
+export type AiCorrectionKind =
+  | 'priority_override'
+  | 'duplicate_merged'
+  | 'duplicate_dismissed'
+  | 'laporan_split';
+
+/** Koreksi koordinator atas saran AI (FR-44, FR-65). Bukan data publik. */
+export interface AiCorrection {
+  id: string;
+  kind: AiCorrectionKind;
+  kasusId: string;
+  laporanId: string | null;
+  targetKasusId: string | null;
+  actorId: string;
+  reason: string;
+  before: string | null;
+  after: string | null;
+  createdAt: string;
+}
+
 export interface ActiveKasusCandidate {
   kasusId: string;
   damageType: DamageType;

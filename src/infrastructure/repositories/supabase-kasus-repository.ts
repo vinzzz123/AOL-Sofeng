@@ -385,6 +385,18 @@ export class SupabaseKasusRepository implements KasusRepository, AiRunRepository
     }
   }
 
+  async clearPossibleDuplicate(kasusId: string): Promise<void> {
+    const { error } = await this.adminClient
+      .from('kasus')
+      .update({ possible_duplicate_of: null, duplicate_flag: 'none' })
+      .eq('id', kasusId)
+      .eq('duplicate_flag', 'possible_duplicate');
+
+    if (error) {
+      throw new Error(`Gagal menghapus tanda kemungkinan duplikat: ${error.message}`);
+    }
+  }
+
   async getKasusById(kasusId: string): Promise<Kasus | null> {
     const { data, error } = await this.adminClient
       .from('kasus')
@@ -864,5 +876,14 @@ export class SupabaseKasusRepository implements KasusRepository, AiRunRepository
       errorCode: (row.error_code as string | null) ?? null,
       createdAt: row.created_at as string,
     }));
+  }
+
+  async sumEstimatedCostSince(sinceIso: string): Promise<number> {
+    // Fungsi SQL sum_ai_cost_since (migrasi 20261212000001) menjumlah di database, bukan di memori server
+    const { data, error } = await this.adminClient.rpc('sum_ai_cost_since', { p_since: sinceIso });
+    if (error) {
+      throw new Error(`Gagal menjumlah biaya AI: ${error.message}`);
+    }
+    return Number(data ?? 0);
   }
 }

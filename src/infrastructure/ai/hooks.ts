@@ -1,11 +1,9 @@
-import {
-  AI_CONFIG,
-  DUPLICATE_RADIUS_METERS,
-  SIMILAR_DAMAGE_GROUPS,
-} from '@/config/constants';
+import { AI_CONFIG, DUPLICATE_RADIUS_METERS, SIMILAR_DAMAGE_GROUPS } from '@/config/constants';
+import type { AiFeature, Bukti } from '@/domain/types';
 import type { AiRunRepository, KasusRepository } from '@/infrastructure/repositories/contracts';
-import type { AiService } from './contracts';
-import { StubAiService, computeBaselineUrgency } from './stub-ai-service';
+import type { AiCallMeta, AiService, CheckDuplicateResult, DuplicateCandidateContext } from './contracts';
+import { llmErrorCode } from './llm-client';
+import { StubAiService, computeBaselineDuplicate, computeBaselineUrgency } from './stub-ai-service';
 
 export interface AiHookDeps {
   repo: KasusRepository;
@@ -13,29 +11,48 @@ export interface AiHookDeps {
   aiService?: AiService;
 }
 
-function getErrorCode(err: unknown): string {
-  if (err instanceof Error) {
-    return err.name || 'AI_ERROR';
-  }
-  return 'AI_UNKNOWN_ERROR';
+/** Hanya foto yang dikirim ke AI; video diwakili frame JPEG yang diunggah browser sebagai foto. */
+function photoPaths(bukti: readonly Bukti[]): string[] {
+  return bukti.filter((b) => b.mediaKind === 'photo').map((b) => b.storagePath);
 }
 
 async function safeLogAiRun(
   aiRuns: AiRunRepository,
-  payload: Parameters<AiRunRepository['logAiRun']>[0],
+  feature: AiFeature,
+  ids: { kasusId: string | null; laporanId: string | null },
+  meta: AiCallMeta,
 ): Promise<void> {
   try {
-    await aiRuns.logAiRun(payload);
+    await aiRuns.logAiRun({
+      feature,
+      kasusId: ids.kasusId,
+      laporanId: ids.laporanId,
+      model: meta.model,
+      latencyMs: meta.latencyMs,
+      inputTokens: meta.inputTokens,
+      outputTokens: meta.outputTokens,
+      estimatedCostUsd: meta.estimatedCostUsd,
+      valid: meta.valid,
+      usedFallback: meta.usedFallback,
+      errorCode: meta.errorCode,
+    });
   } catch {
     // NFR-07: kegagalan mencatat log AI tidak boleh menggagalkan penyimpanan kasus
   }
 }
 
-async function scoreAndApplyUrgency(
-  kasusId: string,
-  deps: AiHookDeps,
-  laporanId?: string,
-): Promise<void> {
+/** Galat tak terduga dari layanan AI: hasil kode, ditandai tidak valid, dengan kode galat untuk log. */
+function unexpectedFailure(err: unknown, startedAt: number): Pick<AiCallMeta, 'valid' | 'usedFallback' | 'errorCode' | 'latencyMs' | 'model'> {
+  return {
+    model: AI_CONFIG.defaultModel,
+    latencyMs: Date.now() - startedAt,
+    valid: false,
+    usedFallback: true,
+    errorCode: llmErrorCode(err),
+  };
+}
+
+async function scoreAndApplyUrgency(kasusId: string, deps: AiHookDeps, laporanId?: string): Promise<void> {
   const kasus = await deps.repo.getKasusById(kasusId);
   if (!kasus) {
     return;
@@ -48,56 +65,58 @@ async function scoreAndApplyUrgency(
 
   const laporanList = await deps.repo.listLaporanByKasusId(kasusId);
   const buktiList = await deps.repo.listBuktiByKasusId(kasusId, false);
-  const description = laporanList.map((item) => item.description).join(' | ') || kasus.damageType;
-  const evidencePaths = buktiList.map((item) => item.storagePath);
-
-  const aiService = deps.aiService ?? new StubAiService();
   const input = {
     kasusId: kasus.id,
     damageType: kasus.damageType,
-    description,
+    description: laporanList.map((item) => item.description).join(' | ') || kasus.damageType,
     severity: kasus.severity,
     distinctReporters: kasus.distinctReporters,
     createdAt: kasus.createdAt,
-    evidencePaths,
+    evidencePaths: photoPaths(buktiList),
   };
 
-  let result;
+  const aiService = deps.aiService ?? new StubAiService();
   const startedAt = Date.now();
+  let result;
   try {
     result = await aiService.scoreUrgency(input);
-    await safeLogAiRun(deps.aiRuns, {
-      feature: 'urgency',
-      kasusId: kasus.id,
-      laporanId: laporanId ?? null,
-      model: result.model,
-      latencyMs: result.latencyMs,
-      inputTokens: result.inputTokens,
-      outputTokens: result.outputTokens,
-      estimatedCostUsd: result.estimatedCostUsd,
-      valid: true,
-      usedFallback: result.usedFallback,
-    });
   } catch (err) {
-    result = computeBaselineUrgency(input);
-    await safeLogAiRun(deps.aiRuns, {
-      feature: 'urgency',
-      kasusId: kasus.id,
-      laporanId: laporanId ?? null,
-      model: AI_CONFIG.defaultModel,
-      latencyMs: Date.now() - startedAt,
-      valid: false,
-      usedFallback: true,
-      errorCode: getErrorCode(err),
-    });
+    result = { ...computeBaselineUrgency(input), ...unexpectedFailure(err, startedAt) };
   }
+  await safeLogAiRun(deps.aiRuns, 'urgency', { kasusId: kasus.id, laporanId: laporanId ?? null }, result);
 
-  await deps.repo.setPriority(
-    kasus.id,
-    result.score,
-    result.label,
-    result.reason,
-    result.source,
+  await deps.repo.setPriority(kasus.id, result.score, result.label, result.reason, result.source);
+}
+
+async function buildCandidateContexts(
+  deps: AiHookDeps,
+  laporan: { lat: number; lng: number; damageType: keyof typeof SIMILAR_DAMAGE_GROUPS },
+  excludeKasusId: string,
+): Promise<DuplicateCandidateContext[]> {
+  const raw = await deps.repo.findActiveKasusNear(
+    laporan.lat,
+    laporan.lng,
+    DUPLICATE_RADIUS_METERS,
+    SIMILAR_DAMAGE_GROUPS[laporan.damageType],
+    AI_CONFIG.maxCandidates + 1,
+  );
+  const candidates = raw
+    .filter((candidate) => candidate.kasusId !== excludeKasusId)
+    .sort((a, b) => a.distanceMeters - b.distanceMeters)
+    .slice(0, AI_CONFIG.maxCandidates);
+
+  return Promise.all(
+    candidates.map(async (candidate) => {
+      const [laporanList, buktiList] = await Promise.all([
+        deps.repo.listLaporanByKasusId(candidate.kasusId),
+        deps.repo.listBuktiByKasusId(candidate.kasusId, false),
+      ]);
+      return {
+        ...candidate,
+        description: laporanList[0]?.description ?? null,
+        evidencePaths: photoPaths(buktiList).slice(0, AI_CONFIG.maxImagesPerCandidate),
+      };
+    }),
   );
 }
 
@@ -113,21 +132,10 @@ export async function triggerAiAfterReportSaved(params: {
     return { finalKasusId: kasusId };
   }
 
-  const aiService = deps.aiService ?? new StubAiService();
-  const similarTypes = SIMILAR_DAMAGE_GROUPS[laporan.damageType];
-  const rawCandidates = await deps.repo.findActiveKasusNear(
-    laporan.lat,
-    laporan.lng,
-    DUPLICATE_RADIUS_METERS,
-    similarTypes,
-    AI_CONFIG.maxCandidates + 1,
-  );
-  const candidates = rawCandidates
-    .filter((candidate) => candidate.kasusId !== kasusId)
-    .slice(0, AI_CONFIG.maxCandidates);
-
+  const candidates = await buildCandidateContexts(deps, laporan, kasusId);
   let finalKasusId = kasusId;
 
+  // Tanpa kandidat: kasus baru, tanpa panggilan AI (FR-61)
   if (candidates.length > 0) {
     const buktiList = await deps.repo.listBuktiByKasusId(kasusId, false);
     const dupInput = {
@@ -136,44 +144,24 @@ export async function triggerAiAfterReportSaved(params: {
       description: laporan.description,
       lat: laporan.lat,
       lng: laporan.lng,
-      evidencePaths: buktiList.map((b) => b.storagePath),
+      evidencePaths: photoPaths(buktiList),
       candidates,
     };
 
+    const aiService = deps.aiService ?? new StubAiService();
     const startedAt = Date.now();
-    let dupResult;
+    let dupResult: CheckDuplicateResult;
     try {
       dupResult = await aiService.checkDuplicate(dupInput);
-      await safeLogAiRun(deps.aiRuns, {
-        feature: 'duplicate',
-        kasusId,
-        laporanId,
-        model: dupResult.model,
-        latencyMs: dupResult.latencyMs,
-        inputTokens: dupResult.inputTokens,
-        outputTokens: dupResult.outputTokens,
-        estimatedCostUsd: dupResult.estimatedCostUsd,
-        valid: true,
-        usedFallback: dupResult.usedFallback,
-      });
     } catch (err) {
       // NFR-07: fallback tanpa auto-merge jika layanan AI gagal
-      dupResult = await new StubAiService().checkDuplicate(dupInput);
-      await safeLogAiRun(deps.aiRuns, {
-        feature: 'duplicate',
-        kasusId,
-        laporanId,
-        model: AI_CONFIG.defaultModel,
-        latencyMs: Date.now() - startedAt,
-        valid: false,
-        usedFallback: true,
-        errorCode: getErrorCode(err),
-      });
+      dupResult = { ...computeBaselineDuplicate(dupInput), ...unexpectedFailure(err, startedAt) };
     }
+    await safeLogAiRun(deps.aiRuns, 'duplicate', { kasusId, laporanId }, dupResult);
 
+    // Lapis kedua: ID target harus salah satu kandidat, apa pun yang dikembalikan layanan
     const candidateIds = new Set(candidates.map((c) => c.kasusId));
-    const targetKasusId =
-      dupResult.kasusId && candidateIds.has(dupResult.kasusId) ? dupResult.kasusId : null;
+    const targetKasusId = dupResult.kasusId && candidateIds.has(dupResult.kasusId) ? dupResult.kasusId : null;
 
     if (dupResult.verdict === 'merge' && targetKasusId) {
       try {
@@ -194,16 +182,15 @@ export async function triggerAiAfterReportSaved(params: {
   return { finalKasusId };
 }
 
-export async function triggerAiAfterVerified(params: {
-  kasusId: string;
-  deps: AiHookDeps;
-}): Promise<void> {
+export async function triggerAiAfterVerified(params: { kasusId: string; deps: AiHookDeps }): Promise<void> {
   await scoreAndApplyUrgency(params.kasusId, params.deps);
 }
 
-export async function triggerAiAfterReporterAdded(params: {
-  kasusId: string;
-  deps: AiHookDeps;
-}): Promise<void> {
+export async function triggerAiAfterReporterAdded(params: { kasusId: string; deps: AiHookDeps }): Promise<void> {
+  await scoreAndApplyUrgency(params.kasusId, params.deps);
+}
+
+/** Hitung ulang prioritas setelah koreksi koordinator (gabung atau pisah) mengubah jumlah pelapor. */
+export async function triggerAiRescore(params: { kasusId: string; deps: AiHookDeps }): Promise<void> {
   await scoreAndApplyUrgency(params.kasusId, params.deps);
 }

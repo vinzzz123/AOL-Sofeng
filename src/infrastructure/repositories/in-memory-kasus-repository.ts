@@ -3,6 +3,7 @@ import { ACTIVE_STATUSES } from '@/domain/status';
 import { haversineMeters } from '@/domain/geo';
 import type {
   ActiveKasusCandidate,
+  AiCorrection,
   AiRun,
   Bukti,
   DamageType,
@@ -22,6 +23,7 @@ import type {
   Verifikasi,
 } from '@/domain/types';
 import type {
+  AiCorrectionRepository,
   AiRunRepository,
   CreateBuktiInput,
   CreateKasusInput,
@@ -30,6 +32,7 @@ import type {
   KasusRepository,
   LinkLaporanMeta,
   ListPublicKasusFilter,
+  LogAiCorrectionInput,
   LogAiRunInput,
   PaginatedResult,
   SetPriorityOptions,
@@ -40,7 +43,7 @@ function formatSeqId(prefix: 'KS' | 'LP', seq: number): string {
   return seq < 10000 ? `${prefix}-${String(seq).padStart(4, '0')}` : `${prefix}-${seq}`;
 }
 
-export class InMemoryKasusRepository implements KasusRepository, AiRunRepository {
+export class InMemoryKasusRepository implements KasusRepository, AiRunRepository, AiCorrectionRepository {
   private kasusSeq = 0;
   private laporanSeq = 0;
   private readonly users = new Map<string, User>();
@@ -52,6 +55,7 @@ export class InMemoryKasusRepository implements KasusRepository, AiRunRepository
   private readonly penilaianMap = new Map<string, Penilaian>();
   private readonly jadwalMap = new Map<string, Jadwal>();
   private readonly aiRuns: AiRun[] = [];
+  private readonly corrections: AiCorrection[] = [];
 
   seedUser(user: User): void {
     this.users.set(user.id, { ...user });
@@ -699,6 +703,48 @@ export class InMemoryKasusRepository implements KasusRepository, AiRunRepository
   async listAiRunsByKasus(kasusId: string): Promise<AiRun[]> {
     return this.aiRuns
       .filter((item) => item.kasusId === kasusId)
+      .map((item) => ({ ...item }));
+  }
+
+  async sumEstimatedCostSince(sinceIso: string): Promise<number> {
+    const sinceMs = Date.parse(sinceIso);
+    return this.aiRuns
+      .filter((item) => Date.parse(item.createdAt) >= sinceMs)
+      .reduce((sum, item) => sum + item.estimatedCostUsd, 0);
+  }
+
+  async clearPossibleDuplicate(kasusId: string): Promise<void> {
+    const kasus = this.kasusMap.get(kasusId);
+    if (!kasus) {
+      return;
+    }
+    kasus.possibleDuplicateOf = null;
+    if (kasus.duplicateFlag === 'possible_duplicate') {
+      kasus.duplicateFlag = 'none';
+    }
+    kasus.updatedAt = new Date().toISOString();
+  }
+
+  async logCorrection(input: LogAiCorrectionInput): Promise<AiCorrection> {
+    const record: AiCorrection = {
+      id: randomUUID(),
+      kind: input.kind,
+      kasusId: input.kasusId,
+      laporanId: input.laporanId ?? null,
+      targetKasusId: input.targetKasusId ?? null,
+      actorId: input.actorId,
+      reason: input.reason,
+      before: input.before ?? null,
+      after: input.after ?? null,
+      createdAt: new Date().toISOString(),
+    };
+    this.corrections.push(record);
+    return { ...record };
+  }
+
+  async listCorrectionsByKasus(kasusId: string): Promise<AiCorrection[]> {
+    return this.corrections
+      .filter((item) => item.kasusId === kasusId || item.targetKasusId === kasusId)
       .map((item) => ({ ...item }));
   }
 }

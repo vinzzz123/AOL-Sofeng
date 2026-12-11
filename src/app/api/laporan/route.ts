@@ -6,6 +6,9 @@ import { submitReportUseCase } from '@/application/submit-report';
 import { createSupabaseServerClient } from '@/infrastructure/supabase/client';
 import { createServerDeps, handleRouteError, readValidatedJson } from '@/app/api/_lib/http';
 
+// AI berjalan lewat after() di fungsi yang sama; dua panggilan Claude (duplikat + urgensi) butuh waktu lebih dari bawaan
+export const maxDuration = 60;
+
 const CreateLaporanSchema = z.object({
   damageType: z.enum(DAMAGE_TYPES),
   description: z.string().min(3).max(2000),
@@ -25,7 +28,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { repo, aiRuns, rateLimiter } = createServerDeps();
+    const { repo, aiRuns, rateLimiter, aiService } = createServerDeps();
     const supabase = await createSupabaseServerClient();
     const actor = await requireAuthenticatedUser(supabase, repo);
 
@@ -43,6 +46,7 @@ export async function POST(request: Request) {
         repo,
         aiRuns,
         rateLimiter,
+        aiService,
         scheduleBackground: (task) => {
           after(task);
         },

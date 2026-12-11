@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SIMILAR_DAMAGE_GROUPS } from '@/config/constants';
 import type { User } from '@/domain/types';
 import type { AiService } from '@/infrastructure/ai/contracts';
+import { StubAiService } from '@/infrastructure/ai/stub-ai-service';
 import {
   triggerAiAfterReportSaved,
   triggerAiAfterReporterAdded,
@@ -48,6 +49,8 @@ function seedBaseUsers(repo: InMemoryKasusRepository): {
   repo.seedUser(koordinator);
   return { warga1, warga2, koordinator };
 }
+
+const stubAi = new StubAiService();
 
 describe('Repository, AI Hooks, FR-65 Manual Lock & Public Privacy', () => {
   it('mencari kasus aktif terdekat, mendukung link/unlink, dan menghitung distinct reporter', async () => {
@@ -164,6 +167,9 @@ describe('Repository, AI Hooks, FR-65 Manual Lock & Public Privacy', () => {
           outputTokens: 10,
           estimatedCostUsd: 0.0001,
           usedFallback: false,
+          valid: true,
+          errorCode: null,
+          aiAnswer: 'same',
         };
       },
       async scoreUrgency() {
@@ -180,8 +186,12 @@ describe('Repository, AI Hooks, FR-65 Manual Lock & Public Privacy', () => {
           outputTokens: 10,
           estimatedCostUsd: 0.0001,
           usedFallback: false,
+          valid: true,
+          errorCode: null,
         };
       },
+      explainSchedule: () => stubAi.explainSchedule(),
+      summariseHotspots: (input) => stubAi.summariseHotspots(input),
     };
 
     const res = await triggerAiAfterReportSaved({
@@ -233,6 +243,8 @@ describe('Repository, AI Hooks, FR-65 Manual Lock & Public Privacy', () => {
       async scoreUrgency() {
         throw new Error('ANTHROPIC_QUOTA_EXCEEDED');
       },
+      explainSchedule: () => stubAi.explainSchedule(),
+      summariseHotspots: (input) => stubAi.summariseHotspots(input),
     };
 
     const hookResult = await triggerAiAfterReportSaved({

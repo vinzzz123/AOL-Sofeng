@@ -1,6 +1,8 @@
 import type {
   ActiveKasusCandidate,
   ActorRole,
+  AiCorrection,
+  AiCorrectionKind,
   AiFeature,
   AiRun,
   Bukti,
@@ -22,6 +24,7 @@ import type {
   SupportedMediaMime,
   User,
 } from '@/domain/types';
+import type { HotspotCluster } from '@/domain/hotspot';
 
 export interface CreateKasusInput {
   damageType: DamageType;
@@ -127,6 +130,8 @@ export interface KasusRepository {
   ): Promise<SetPriorityResult>;
 
   markPossibleDuplicate(kasusId: string, targetKasusId: string): Promise<void>;
+  /** Koordinator memutuskan kasus bukan duplikat: tanda kemungkinan duplikat dihapus. */
+  clearPossibleDuplicate(kasusId: string): Promise<void>;
   getKasusById(kasusId: string): Promise<Kasus | null>;
   getLaporanById(laporanId: string): Promise<Laporan | null>;
   listLaporanByKasusId(kasusId: string): Promise<Laporan[]>;
@@ -171,6 +176,33 @@ export interface LogAiRunInput {
 export interface AiRunRepository {
   logAiRun(input: LogAiRunInput): Promise<AiRun>;
   listAiRunsByKasus(kasusId: string): Promise<AiRun[]>;
+  /** Total estimated_cost_usd sejak waktu tertentu, untuk batas biaya harian (FR-66). */
+  sumEstimatedCostSince(sinceIso: string): Promise<number>;
+}
+
+export interface LogAiCorrectionInput {
+  kind: AiCorrectionKind;
+  kasusId: string;
+  laporanId?: string | null;
+  targetKasusId?: string | null;
+  actorId: string;
+  reason: string;
+  before?: string | null;
+  after?: string | null;
+}
+
+/**
+ * Sumber klaster titik rawan (FR-62/FR-63, Could). Implementasi Supabase (Yoseffino): ST_ClusterDBSCAN
+ * pada kasus sejak `sinceIso`, ditambah waktu SELESAI dari status_events. Hitungan waktunya ada di domain/hotspot.ts.
+ */
+export interface HotspotSource {
+  listHotspotClusters(sinceIso: string): Promise<HotspotCluster[]>;
+}
+
+/** Log koreksi koordinator atas hasil AI (FR-65, NFR-08): siapa, kapan, alasan, sebelum dan sesudah. */
+export interface AiCorrectionRepository {
+  logCorrection(input: LogAiCorrectionInput): Promise<AiCorrection>;
+  listCorrectionsByKasus(kasusId: string): Promise<AiCorrection[]>;
 }
 
 export interface RateLimitCheckResult {

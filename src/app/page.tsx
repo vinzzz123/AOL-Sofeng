@@ -1,17 +1,26 @@
+import Link from 'next/link';
+import { buttonVariants } from '@/components/ui/button';
+
 export default function HomePage() {
   return (
-    <main style={{ maxWidth: 720, margin: '40px auto', padding: '0 16px', fontFamily: 'system-ui, sans-serif' }}>
-      <h1>LaporRW API &amp; Fondasi Backend (Tahap 1)</h1>
-      <p>
-        Backend kontrak Day 1, migrasi Supabase/PostGIS, autentikasi Warga &amp; Staff,
-        validasi upload media, dan API publik sudah siap digunakan oleh frontend dan modul AI.
+    <main className="mx-auto max-w-3xl px-6 pb-20 pt-14 text-center md:pt-24">
+      <p className="text-sm font-semibold text-brand">Pusat laporan kerusakan</p>
+      <h1 className="mt-3 font-heading text-3xl font-bold leading-tight md:text-5xl">
+        Lapor Bersama,
+        <br />
+        Perbaiki Bersama.
+      </h1>
+      <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-muted md:text-base">
+        Saluran pelaporan, verifikasi, penjadwalan, dan pemantauan perbaikan fasilitas lingkungan RW
       </p>
-      <ul>
-        <li><code>GET /api/kasus</code> - Daftar kasus publik dengan filter dan paginasi</li>
-        <li><code>GET /api/kasus/[id]</code> - Detail kasus dan timeline publik bebas PII</li>
-        <li><code>POST /api/laporan</code> - Kirim laporan kerusakan baru (Warga)</li>
-        <li><code>GET /api/me/laporan</code> - Daftar laporan milik warga login</li>
-      </ul>
+      <div className="mt-8 flex flex-col justify-center gap-3 md:flex-row">
+        <Link href="/masuk?lanjut=/lapor/baru" className={buttonVariants({ variant: 'primary', size: 'lg' })}>
+          Buat Laporan
+        </Link>
+        <Link href="/laporan" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+          Cari Laporan
+        </Link>
+      </div>
     </main>
   );
 }

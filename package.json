@@ -13,14 +13,26 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.13",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^1.90.0",
     "next": "^16.5.1",
+    "postcss": "^8.5.34",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hook-form": "^7.93.0",
+    "react-leaflet": "^5.0.0",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

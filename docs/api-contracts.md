@@ -153,3 +153,33 @@ Alur 3 langkah (FR-14, NFR-05, NFR-06):
 ### `GET /api/me/laporan`
 - Akses: Warga login (`401` jika belum login)
 - Response `200`: lihat `mocks/api/me-laporan.json`.
+
+## 4. Koreksi Koordinator atas Hasil AI (FR-44, FR-65)
+
+Semua endpoint di bagian ini khusus `koordinator` (`401` belum login, `403` peran lain), wajib `reason` 3..500 karakter, dan setiap koreksi dicatat ke tabel `ai_corrections` (siapa, kapan, alasan, sebelum, sesudah). Prioritas kasus yang berubah dihitung ulang di latar belakang. `id` harus berformat `KS-0001` (`400 INVALID_KASUS_ID`).
+
+### `POST /api/staff/kasus/[id]/prioritas`
+- Request: `{ "label": "P1", "reason": "Dekat sekolah, banyak anak lewat" }`
+- Perilaku: skor dijepit ke rentang label (P1 75-100, P2 50-74, P3 25-49, P4 0-24) dan dikunci sebagai manual; AI tidak pernah menimpanya. `reason` menjadi `priorityReason` yang tampil publik, sama seperti catatan perubahan status.
+- Response `200`: `{ "kasusId": "KS-0012", "label": "P1", "score": 75 }`
+
+### `POST /api/staff/kasus/[id]/gabungkan`
+- Request: `{ "targetKasusId": "KS-0003", "reason": "Foto menunjukkan lubang yang sama" }`. `targetKasusId` boleh kosong: dipakai `possibleDuplicateOf` dari AI.
+- Perilaku: semua laporan kasus `[id]` pindah ke kasus tujuan; jumlah pelapor berbeda dihitung ulang; kasus yang kosong menjadi `DITOLAK` dengan catatan "Digabung ke ...".
+- Response `200`: `{ "kasusId": "KS-0014", "targetKasusId": "KS-0003", "mergedLaporanIds": ["LP-0021"] }`
+- Galat: `400 NO_DUPLICATE_TARGET`, `400 INVALID_DUPLICATE_TARGET`, `409 KASUS_CLOSED`.
+
+### `POST /api/staff/kasus/[id]/bukan-duplikat`
+- Request: `{ "reason": "Lubang berbeda, beda sisi jalan" }`
+- Perilaku: tanda "kemungkinan duplikat" dari AI dihapus.
+- Response `200`: `{ "kasusId": "KS-0014" }`; `409 NOT_POSSIBLE_DUPLICATE` bila kasus tidak ditandai.
+
+### `POST /api/staff/kasus/[id]/pisahkan`
+- Request: `{ "laporanId": "LP-0021", "reason": "Ternyata lubang lain di seberang jalan" }`
+- Perilaku: laporan dipindah ke kasus baru (`DILAPORKAN`); kedua kasus dihitung ulang prioritasnya.
+- Response `200`: `{ "kasusId": "KS-0003", "laporanId": "LP-0021", "newKasusId": "KS-0031" }`
+- Galat: `404 LAPORAN_NOT_IN_KASUS`, `409 SPLIT_NOT_ALLOWED` (mis. laporan satu-satunya).
+
+### `GET /api/staff/kasus/[id]/koreksi`
+- Response `200`: `{ "items": [{ "kind": "priority_override", "actorId": "...", "reason": "...", "before": "P3 (skor 40, baseline)", "after": "P1 (skor 75, manual)", "createdAt": "..." }] }`
+- `kind`: `priority_override`, `duplicate_merged`, `duplicate_dismissed`, `laporan_split`. Cocok untuk riwayat koreksi di layar kasus koordinator.

@@ -17,8 +17,12 @@ cukup ganti implementasi `staffApi` di `src/lib/staff/api.ts` dan beri tahu fron
 ## 2. Frame video untuk AI
 
 Browser sudah bisa mengambil satu frame JPEG dari video yang diunggah warga (`readVideoMeta` di `src/lib/media.ts`).
-Belum ada tempat untuk mengirimnya. Pilihan: kirim sebagai foto tambahan (memakai satu dari 3 slot) atau kolom khusus
-di `POST /api/laporan`. Mohon putuskan bersama Vincent.
+
+**Diputuskan Vincent (2026-12-11): frame dikirim sebagai foto biasa.** Saat warga memilih video dan masih ada slot kosong
+dari 3 lampiran, form menambahkan frame JPEG itu otomatis sebagai foto lewat alur unggah biasa (`stage: "laporan"`).
+Tidak ada perubahan API. AI membaca semua foto laporan dan tidak pernah membaca video. Bila 3 slot sudah penuh video,
+AI menilai dari teks saja dan bagian bahayanya memakai bobot per jenis kerusakan. Frame ikut tampil publik sebagai bukti
+(isinya sama dengan video yang sudah publik, dan tanpa EXIF karena dikodekan ulang sebagai JPEG).
 
 ## 3. API petugas (layar Tugas Saya, Verifikasi, Penilaian, Perbaikan)
 
@@ -46,10 +50,13 @@ Semua butuh sesi peran `koordinator` dan setiap perubahan dicatat ke audit log (
 | `POST /api/staff/kasus/{id}/tugaskan` | `workerIds[]`, `note?` | `DILAPORKAN` -> `MENUNGGU_VERIFIKASI` atau `TERVERIFIKASI` -> `DALAM_PENILAIAN`, sesuai status saat ini |
 | `GET /api/staff/jadwal/menunggu` | `PendingSchedule[]` | Kasus `DALAM_PENILAIAN` yang penilaiannya sudah ada (durasi, jumlah petugas) |
 | `GET /api/staff/jadwal?hari=YYYY-MM-DD` | `ScheduleBlock[]` | Blok per petugas pada hari itu (zona WIB) |
-| `POST /api/staff/kasus/{id}/jadwal` | `start` (ISO), `workerIds[]` | Server memeriksa ulang aturan FR-43. Aturan murninya sudah ada dan diuji di `src/lib/staff/schedule.ts` (`validateSlot`); sebaiknya dipindah ke `src/domain/` agar dipakai bersama |
-| `POST /api/staff/kasus/{id}/prioritas` | `label` P1-P4, `reason` | Menandai prioritas manual; AI tidak boleh menimpa (FR-65) |
+| `POST /api/staff/kasus/{id}/jadwal` | `start` (ISO), `workerIds[]` | Server memeriksa ulang aturan FR-43. Aturan murninya sudah dipindah ke `src/domain/schedule.ts` (`validateSlot`); `src/lib/staff/schedule.ts` tetap mengekspor fungsi yang sama |
+| `POST /api/staff/kasus/{id}/prioritas` | `label` P1-P4, `reason` | **Sudah ada** (lihat `docs/api-contracts.md` bagian 4). Menandai prioritas manual; AI tidak menimpa (FR-65) |
 | `POST /api/staff/kasus/{id}/status` | `to`, `reason` | Memakai `canOverrideStatus` |
-| `POST /api/staff/kasus/{id}/pisahkan` | `laporanId`, `reason` | Membuat kasus baru untuk laporan itu; mengembalikan `newKasusId` |
+| `POST /api/staff/kasus/{id}/pisahkan` | `laporanId`, `reason` | **Sudah ada.** Membuat kasus baru untuk laporan itu; mengembalikan `newKasusId` |
+| `POST /api/staff/kasus/{id}/gabungkan` | `targetKasusId?`, `reason` | **Sudah ada.** Tombol "Gabungkan" di badge "Kemungkinan duplikat dari KS-..."; tanpa `targetKasusId` memakai saran AI |
+| `POST /api/staff/kasus/{id}/bukan-duplikat` | `reason` | **Sudah ada.** Tombol "Bukan duplikat" di badge yang sama |
+| `GET /api/staff/kasus/{id}/koreksi` | - | **Sudah ada.** Riwayat koreksi AI untuk `CoordinatorKasus.history` |
 | `POST /api/staff/kasus/{id}/foto/{evidenceId}/sembunyikan` | `hidden` boolean | Foto yang disembunyikan tidak muncul di API publik |
 
 ## 5. Pengembangan lokal

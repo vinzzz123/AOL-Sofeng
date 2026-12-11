@@ -12,6 +12,14 @@ Aplikasi pelaporan, verifikasi lapangan, penilaian teknis, dan pemantauan perbai
 - API route autentikasi Warga (Phone OTP) & Staff, signed upload + validasi server, laporan warga, serta read endpoint publik (`src/app/api/`)
 - CI GitHub Actions (`lint`, `typecheck`, `test`, `build`)
 
+## Modul AI (Vincent)
+
+- Claude Opus 5.5 hanya dari server: skor urgensi (FR-60) dan pemeriksaan duplikat (FR-61) setelah laporan tersimpan, dengan fallback kode di setiap jalur dan batas biaya harian (FR-66, NFR-07). Tanpa `ANTHROPIC_API_KEY`, aplikasi memakai skor dan aturan kode.
+- Koreksi koordinator atas hasil AI dengan log (`/api/staff/kasus/[id]/prioritas|gabungkan|bukan-duplikat|pisahkan|koreksi`, FR-44, FR-65).
+- Fitur Could siap dipakai bila review Hari 4 menyetujui: saran jadwal (FR-64) dan ringkasan titik rawan (FR-63).
+- Panduan integrasi: [`docs/integrasi-ai.md`](docs/integrasi-ai.md). Pengujian: [`docs/rencana-pengujian.md`](docs/rencana-pengujian.md), [`docs/laporan-pengujian.md`](docs/laporan-pengujian.md), [`docs/register-risiko.md`](docs/register-risiko.md). Bab laporan: [`docs/laporan/`](docs/laporan/).
+- Set akurasi AI (memanggil Claude sungguhan, berbayar): `npm run eval`, lihat [`evals/README.md`](evals/README.md).
+
 ## Menjalankan Secara Lokal
 
 1. Salin `.env.example` menjadi `.env.local` lalu isi kredensial proyek Supabase Anda.

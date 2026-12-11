@@ -1,0 +1,337 @@
+# Bab Arsitektur dan UML
+
+Bab laporan AOL (LO2) yang ditulis Vincent. Diagram memakai Mermaid, yang tampil langsung di GitHub dan Notion (blok kode `mermaid`). Semua isi mengikuti kode di branch `feat/ai-service`.
+
+## 1. Gambaran sistem
+
+LaporRW membawa kerusakan fasilitas lingkungan dari laporan warga melalui verifikasi, penilaian, dan penjadwalan sampai selesai diperbaiki, dengan setiap tahap terlihat publik. Ukurannya satu RW: satu koordinator, dua petugas, dan warga. AI membantu dua hal inti: menilai urgensi dan mengenali laporan duplikat. AI hanya mengusulkan; kode dan manusia yang memutuskan.
+
+| Bagian | Teknologi |
+| --- | --- |
+| Aplikasi web | Next.js 16 (App Router) + TypeScript, Tailwind CSS + shadcn/ui, React Hook Form + Zod |
+| Data | Supabase: Postgres dengan PostGIS, Auth (OTP nomor HP dan akun staf), Storage, Row-Level Security |
+| Peta | Leaflet + react-leaflet dengan OpenStreetMap |
+| AI | Claude Opus 5.5 lewat SDK resmi TypeScript, hanya dari server |
+| Kualitas | Vitest, GitHub Actions (lint, typecheck, test, build), GitHub Projects |
+| Deploy | Vercel |
+
+## 2. Lapisan
+
+Dependensi hanya mengarah ke dalam. Lapisan aplikasi dan domain bergantung pada antarmuka (port), sehingga uji memakai tiruan dan implementasi bisa diganti.
+
+```mermaid
+flowchart TB
+  subgraph P[Presentasi - src/app, src/components]
+    Pages[Halaman Warga, Publik, Petugas, Koordinator]
+    Routes[Route API]
+  end
+  subgraph A[Aplikasi - src/application]
+    UC[submitReport, verifyUpload, koreksi koordinator,<br/>suggestSchedule, summariseHotspots]
+  end
+  subgraph D[Domain - src/domain, tanpa framework]
+    Rules[Aturan status, jarak, media, rumus urgensi,<br/>tabel duplikat, pemeriksa angka, aturan jadwal, titik rawan]
+  end
+  subgraph I[Infrastruktur - src/infrastructure]
+    Repo[Repositori Supabase dan di memori]
+    AiImpl[AiService: ClaudeAiService dan StubAiService]
+    Store[Storage, rate limiter, batas biaya]
+  end
+  Ports[[Port: KasusRepository, AiRunRepository,<br/>AiCorrectionRepository, AiService, HotspotSource]]
+  Pages --> Routes --> UC --> Rules
+  UC --> Ports
+  Repo -.->|mengimplementasikan| Ports
+  AiImpl -.->|mengimplementasikan| Ports
+  AiImpl --> Rules
+```
+
+| Lapisan | Isi utama |
+| --- | --- |
+| Domain | `status.ts` (siapa boleh memindah status), `geo.ts` (wilayah layanan, jarak 100 m), `media.ts`, `urgency.ts` (rumus FR-60), `duplicate-verdict.ts` (tabel FR-61), `number-check.ts`, `schedule.ts` (aturan FR-43), `schedule-suggestion.ts` (greedy FR-64), `hotspot.ts` (FR-62/63) |
+| Aplikasi | Use case laporan, unggahan, autentikasi, koreksi koordinator, saran jadwal, ringkasan titik rawan |
+| Infrastruktur | Repositori Supabase (fungsi PostGIS dan RPC), repositori di memori untuk uji, `ClaudeAiService`, adapter SDK Anthropic, sumber foto bertanda tangan, penjaga biaya harian |
+| Presentasi | Halaman mobile-first dan route API; setiap route memvalidasi input dengan Zod di batas sistem |
+
+## 3. Arsitektur AI
+
+```mermaid
+flowchart LR
+  Hook[Hook setelah laporan tersimpan,<br/>berjalan lewat after] --> Svc{createAiService}
+  Svc -->|ada ANTHROPIC_API_KEY| Claude[ClaudeAiService]
+  Svc -->|tidak ada kunci| Stub[StubAiService:<br/>rumus dan aturan kode]
+  Claude --> Budget[DailySpendingGuard:<br/>sum_ai_cost_since]
+  Claude --> Img[Foto: URL bertanda tangan 120 detik]
+  Claude --> LLM[AnthropicStructuredLlm:<br/>skema Zod, effort low, timeout 30 s, 1 ulang]
+  Claude --> Check[Validasi Zod, tabel keputusan,<br/>pemeriksa angka dan ID]
+  Claude -->|jawaban tidak sah, galat, atau biaya habis| Stub
+```
+
+- **Satu layanan, satu antarmuka.** `AiService` punya empat fungsi: `scoreUrgency`, `checkDuplicate`, `explainSchedule`, `summariseHotspots`. Setiap fitur punya satu file prompt dan skema di `src/infrastructure/ai/features/`.
+- **AI hanya mengisi kolom.** Untuk urgensi AI memberi `danger` 0-100, `severity_guess` 1-4, dan `reason`; skor dihitung kode. Untuk duplikat AI memberi `same`/`unclear`/`different`, keyakinan, dan ID kandidat; tabel keputusan di domain yang menentukan tautan.
+- **Fallback di setiap jalur.** Teks bukan JSON, skema tidak cocok, penolakan model, jawaban terpotong, ID karangan, batas waktu, galat jaringan, dan biaya habis semuanya jatuh ke hasil kode dengan `errorCode` yang dicatat di `ai_runs`.
+- **Tanpa status di server.** Batas biaya dihitung dari tabel `ai_runs` di database; foto diambil model langsung dari Storage lewat URL bertanda tangan, tidak dibuffer di server.
+
+## 4. Deploy
+
+```mermaid
+flowchart LR
+  Browser[Browser warga dan staf] -->|HTTPS| Vercel[Vercel: Next.js,<br/>halaman dan route API]
+  Browser -->|unggah langsung lewat URL bertanda tangan| Storage[(Supabase Storage)]
+  Vercel --> DB[(Supabase Postgres + PostGIS,<br/>RLS per peran)]
+  Vercel --> Auth[Supabase Auth:<br/>OTP dan akun staf]
+  Vercel -->|hanya server, kunci di env| Anthropic[Claude API]
+  Anthropic -->|ambil foto lewat URL 120 detik| Storage
+```
+
+## 5. Diagram use case
+
+Mermaid tidak punya diagram use case khusus, jadi aktor dan use case digambar sebagai flowchart.
+
+```mermaid
+flowchart LR
+  Publik[Publik]
+  Warga[Warga]
+  Petugas[Petugas]
+  Koordinator[Koordinator]
+  Claude[[Claude API]]
+  subgraph LaporRW
+    U1([Lihat daftar, detail, timeline, peta])
+    U2([Login OTP dan setuju privasi])
+    U3([Kirim laporan dengan foto dan lokasi])
+    U4([Lihat laporan saya])
+    U5([Verifikasi di lokasi])
+    U6([Isi penilaian])
+    U7([Mulai dan selesai perbaikan])
+    U8([Tugaskan petugas])
+    U9([Jadwalkan perbaikan])
+    U10([Koreksi saran AI: prioritas, gabung, pisah])
+    U11([Hitung prioritas])
+    U12([Periksa duplikat])
+  end
+  Publik --- U1
+  Warga --- U1
+  Warga --- U2 & U3 & U4
+  Petugas --- U5 & U6 & U7
+  Koordinator --- U8 & U9 & U10
+  U3 -.->|include| U12
+  U12 -.->|include| U11
+  U5 -.->|include| U11
+  U11 --- Claude
+  U12 --- Claude
+```
+
+## 6. Diagram aktivitas (dengan swimlane)
+
+```mermaid
+flowchart TB
+  subgraph W[Warga]
+    a1[Isi laporan: jenis, foto, titik peta]
+  end
+  subgraph S[Sistem]
+    s1[Simpan Kasus dan Laporan,<br/>status DILAPORKAN, skor baseline]
+    s2{Ada kasus aktif<br/>dalam 50 m?}
+    s5[Hitung ulang prioritas]
+  end
+  subgraph AIL[AI Claude]
+    ai1[Bandingkan dengan kandidat]
+    ai2[Nilai bahaya]
+  end
+  subgraph K[Koordinator]
+    k1[Lihat antrean prioritas]
+    k2[Tugaskan verifikasi]
+    k3[Tugaskan penilaian]
+    k4[Jadwalkan]
+  end
+  subgraph PT[Petugas]
+    p1{Kerusakan valid?}
+    p2[Isi penilaian]
+    p3[Mulai lalu Selesai<br/>dengan foto sesudah]
+  end
+  a1 --> s1 --> s2
+  s2 -->|ya| ai1
+  ai1 -->|tabel keputusan| ai2
+  s2 -->|tidak| ai2
+  ai2 --> k1 --> k2 --> p1
+  p1 -->|tidak| x[DITOLAK dengan alasan]
+  p1 -->|ya, keparahan 1 sampai 4| s5
+  s5 --> k3 --> p2 --> k4 --> p3 --> done[SELESAI, tampil di timeline publik]
+```
+
+## 7. Diagram status kasus
+
+Mengikuti tabel `STATUS_TRANSITIONS` di `src/domain/status.ts`. Selain itu, kasus yang semua laporannya digabung ke kasus lain otomatis menjadi DITOLAK dengan catatan "Digabung ke KS-...".
+
+```mermaid
+stateDiagram-v2
+  [*] --> DILAPORKAN: warga mengirim laporan
+  DILAPORKAN --> MENUNGGU_VERIFIKASI: koordinator menugaskan
+  DILAPORKAN --> DITOLAK: koordinator, wajib alasan
+  MENUNGGU_VERIFIKASI --> TERVERIFIKASI: petugas
+  MENUNGGU_VERIFIKASI --> DITOLAK: petugas atau koordinator, wajib alasan
+  TERVERIFIKASI --> DALAM_PENILAIAN: koordinator
+  TERVERIFIKASI --> DITOLAK: koordinator, wajib alasan
+  DALAM_PENILAIAN --> DIJADWALKAN: koordinator
+  DALAM_PENILAIAN --> DITOLAK: koordinator, wajib alasan
+  DIJADWALKAN --> DIKERJAKAN: petugas menekan Mulai
+  DIJADWALKAN --> DITOLAK: koordinator, wajib alasan
+  DIKERJAKAN --> SELESAI: petugas menekan Selesai dengan foto
+  DITOLAK --> DILAPORKAN: koordinator membuka lagi, wajib alasan
+  SELESAI --> [*]
+```
+
+## 8. Diagram sequence: penautan laporan duplikat
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor W as Warga
+  participant R as POST /api/laporan
+  participant U as submitReportUseCase
+  participant DB as Supabase (Postgres + PostGIS)
+  participant H as Hook AI (after)
+  participant S as ClaudeAiService
+  participant C as Claude API
+  W->>R: laporan + token foto
+  R->>U: validasi input, batas 5 laporan per hari
+  U->>DB: simpan Kasus, Laporan, Bukti, StatusEvent (skor baseline)
+  U-->>W: 201 laporanId, kasusId, aiPending true
+  R->>H: after(triggerAiAfterReportSaved)
+  H->>DB: find_active_kasus_near (50 m, jenis mirip)
+  alt tidak ada kandidat
+    H->>H: kasus baru, tanpa panggilan AI
+  else ada kandidat
+    H->>S: checkDuplicate (laporan baru, maks 5 kandidat)
+    S->>DB: sum_ai_cost_since (batas biaya harian)
+    S->>C: foto (URL) + teks + skema jawaban
+    C-->>S: answer, confidence, matched_kasus_id, reason
+    S->>S: validasi Zod, lalu tabel keputusan
+    S-->>H: merge, possible, atau new
+    alt merge (same, keyakinan tinggi)
+      H->>DB: link_laporan_to_kasus (hitung ulang pelapor berbeda)
+    else possible
+      H->>DB: tandai kemungkinan duplikat untuk koordinator
+    end
+    H->>DB: ai_runs (fitur, model, token, biaya, tanpa data pribadi)
+  end
+  H->>S: scoreUrgency (kasus akhir)
+  S->>C: bahaya dan tebakan keparahan
+  S-->>H: skor dari rumus kode + alasan yang lolos pemeriksa angka
+  H->>DB: set_kasus_priority (tidak menimpa prioritas manual)
+```
+
+## 9. Diagram kelas
+
+```mermaid
+classDiagram
+  class Kasus {
+    id
+    damageType
+    status
+    priorityScore
+    priorityLabel
+    prioritySource
+    priorityLockedManual
+    severity
+    distinctReporters
+    possibleDuplicateOf
+  }
+  class Laporan {
+    id
+    reporterId
+    description
+    lat
+    lng
+    aiSimilarityScore
+  }
+  class Bukti {
+    stage
+    mediaKind
+    storagePath
+    exifStripped
+    hiddenByBoss
+  }
+  class User {
+    id
+    role
+    phone
+    consentAcceptedAt
+  }
+  class Verifikasi {
+    severity
+    distanceMeters
+    gpsWarningFlag
+  }
+  class Penilaian {
+    estimatedDurationHours
+    estimatedCostIdr
+    crewSizeNeeded
+  }
+  class Jadwal {
+    scheduledStart
+    scheduledEnd
+    fromAiSuggestion
+  }
+  class StatusEvent {
+    fromStatus
+    toStatus
+    actorRole
+    note
+  }
+  class AiRun {
+    feature
+    model
+    estimatedCostUsd
+    valid
+    usedFallback
+    errorCode
+  }
+  class AiCorrection {
+    kind
+    reason
+    before
+    after
+  }
+  class AiService {
+    <<interface>>
+    scoreUrgency()
+    checkDuplicate()
+    explainSchedule()
+    summariseHotspots()
+  }
+  class StructuredLlm {
+    <<interface>>
+    generate()
+  }
+  Kasus "1" --> "1..*" Laporan
+  Kasus "1" --> "*" Bukti
+  User "1" --> "*" Laporan : melapor
+  Kasus "1" --> "0..1" Verifikasi
+  Kasus "1" --> "0..1" Penilaian
+  Kasus "1" --> "0..1" Jadwal
+  Jadwal "*" --> "1..2" User : petugas
+  Kasus "1" --> "*" StatusEvent
+  Kasus "1" --> "*" AiRun
+  Kasus "1" --> "*" AiCorrection
+  AiService <|.. ClaudeAiService
+  AiService <|.. StubAiService
+  ClaudeAiService --> StubAiService : fallback
+  ClaudeAiService --> StructuredLlm
+  StructuredLlm <|.. AnthropicStructuredLlm
+```
+
+## 10. Keputusan arsitektur utama
+
+| Keputusan | Alasan | Yang dilepas |
+| --- | --- | --- |
+| Aplikasi web, bukan aplikasi mobile | Satu minggu; dosen membuka tautan | Fitur kamera native |
+| Claude hanya dari server, jawaban terstruktur, fallback kode | Kunci tetap rahasia; jawaban bisa diperiksa; aplikasi tetap jalan saat AI mati | Pemanggilan AI dari browser |
+| AI hanya mengusulkan; kode dan manusia memutuskan | Bisa diuji, membatasi dampak salah AI dan prompt injection, posisi etis yang jelas | Penanganan otomatis penuh |
+| Laporan ditautkan ke Kasus (banyak laporan, satu kerusakan) | Petugas datang sekali; jumlah pelapor terlihat | Laporan berdiri sendiri |
+| Unggah langsung dari browser ke Storage; foto dikodekan ulang di browser (EXIF hilang) | File besar tidak lewat server | Metadata video tetap ada |
+| Batas biaya dan log AI di database | Server tanpa status, bisa banyak instance | Cache di memori |
+| Saran jadwal greedy di kode; AI hanya menjelaskan | Rencana selalu memenuhi aturan FR-43 dan bisa diuji | Rencana karangan AI |
+
+## 11. Utang teknis yang diketahui
+
+- `src/infrastructure/repositories/supabase-kasus-repository.ts` (889 baris), `in-memory-kasus-repository.ts` (750 baris), dan `src/domain/media.ts` (543 baris) melewati batas sekitar 400 baris per file. Usulan: pecah per agregat (kasus, laporan, publik, pengguna, AI).
+- Hook AI berjalan di `after()` yang best-effort; belum ada antrean job yang menjamin hitung ulang.
+- Implementasi Supabase untuk `HotspotSource` dan route saran jadwal belum dibuat (lihat `docs/frontend-needs.md` dan PR).

@@ -21,6 +21,7 @@ test-results/
 
 # Local Supabase & OS
 supabase/.temp/
+supabase/.branches/
 .DS_Store
 Thumbs.db
 *.tsbuildinfo

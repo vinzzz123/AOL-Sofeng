@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { jakartaDate } from '@/lib/staff/schedule';
+import { isValidDateKey, jakartaDate } from '@/lib/staff/schedule';
 import { assignmentSchema, correctionSchema } from '@/lib/staff/schemas';
 import { getStaffApi } from '@/lib/staff/api';
 import { requireStaff } from '@/lib/staff/session';
@@ -27,7 +27,7 @@ export async function assignAction(args: { kasusId: string; form: unknown }): Pr
 
 export async function scheduleAction(args: { kasusId: string; dateKey: string; startHour: number; workerIds: string[] }): Promise<ActionResult> {
   const actor = await requireStaff(['koordinator']);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(args.dateKey) || !Number.isFinite(args.startHour) || !Array.isArray(args.workerIds)) return fail('Tanggal, jam, atau petugas tidak valid');
+  if (!isValidDateKey(args.dateKey) || !Number.isFinite(args.startHour) || !Array.isArray(args.workerIds)) return fail('Tanggal, jam, atau petugas tidak valid');
   const result = await getStaffApi().scheduleKasus(actor, { kasusId: args.kasusId, startIso: jakartaDate(args.dateKey, args.startHour).toISOString(), workerIds: args.workerIds });
   if (result.ok) done();
   return result;

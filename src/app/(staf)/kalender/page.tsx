@@ -1,10 +1,12 @@
 // [K04] Kalender Jadwal - lihat docs/peta-desain-koordinator.md
 import type { Metadata } from 'next';
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { KoordBar } from '@/components/staff/koord-bar';
 import { ScheduleForm } from '@/components/staff/schedule-form';
 import { buttonVariants } from '@/components/ui/button';
 import { DAMAGE_TYPE_LABELS, WORKING_HOURS } from '@/config/constants';
+import { isValidDateKey } from '@/domain/schedule';
 import { PRIORITY_META } from '@/lib/labels';
 import { jakartaDate, jakartaParts } from '@/lib/staff/schedule';
 import { getStaffApi } from '@/lib/staff/api';
@@ -28,12 +30,14 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
   const actor = await requireStaff(['koordinator']);
   const requested = first((await searchParams).hari);
   const today = jakartaParts(new Date()).dateKey;
-  const dateKey = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : today;
+  const dateKey = requested && isValidDateKey(requested) ? requested : today;
   const dayKeys = Array.from({ length: DAYS_SHOWN }, (_, i) => shiftDay(dateKey, i));
 
   const api = getStaffApi();
   const [perDay, pending, workers] = await Promise.all([Promise.all(dayKeys.map((d) => api.listScheduleBlocks(actor, d))), api.listPendingSchedule(actor), api.listWorkers(actor)]);
   const hours = Array.from({ length: endHour - startHour + 1 }, (_, i) => startHour + i);
+  const workerCols = Math.max(1, workers.length);
+  const gridColsStyle = { '--w-sm': workerCols, '--w-md': workerCols * DAYS_SHOWN } as CSSProperties;
   const lanes = dayKeys.flatMap((day, di) => workers.map((w) => ({ day, di, worker: w, blocks: perDay[di]!.filter((b) => b.workerId === w.id) })));
 
   return (
@@ -86,7 +90,7 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
           </section>
 
           <section aria-label="Jadwal petugas" className="overflow-x-auto rounded-2xl border border-line bg-white p-4">
-            <div className="grid grid-cols-[36px_repeat(2,minmax(0,1fr))] md:grid-cols-[50px_repeat(6,minmax(0,1fr))]">
+            <div className="grid grid-cols-[36px_repeat(var(--w-sm),minmax(0,1fr))] md:grid-cols-[50px_repeat(var(--w-md),minmax(0,1fr))]" style={gridColsStyle}>
               <span />
               {lanes.map((l) => (
                 <span key={`h-${l.day}-${l.worker.id}`} className={cn('border-b border-line pb-2 text-center text-xs font-bold text-forest', l.di > 0 && 'max-md:hidden')}>
@@ -95,7 +99,7 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
                 </span>
               ))}
             </div>
-            <div className="grid grid-cols-[36px_repeat(2,minmax(0,1fr))] md:grid-cols-[50px_repeat(6,minmax(0,1fr))]" style={{ height: (endHour - startHour) * HOUR_PX }}>
+            <div className="grid grid-cols-[36px_repeat(var(--w-sm),minmax(0,1fr))] md:grid-cols-[50px_repeat(var(--w-md),minmax(0,1fr))]" style={{ ...gridColsStyle, height: (endHour - startHour) * HOUR_PX }}>
               <div className="flex flex-col">
                 {hours.slice(0, -1).map((h) => (
                   <span key={h} className="pt-0.5 text-xs text-muted" style={{ height: HOUR_PX }}>

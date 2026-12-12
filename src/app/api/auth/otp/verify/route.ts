@@ -29,7 +29,7 @@ export async function POST(request: Request) {
       consentAccepted: body.data.consentAccepted,
       repo,
       signOut: async () => {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
       },
       verifyOtp: async (normalizedPhone, token) => {
         const { data, error } = await supabase.auth.verifyOtp({

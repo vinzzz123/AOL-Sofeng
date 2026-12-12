@@ -14,7 +14,7 @@ import {
   type StaffActorRef,
   type StaffWorkflowDeps,
 } from '@/application/staff-workflow';
-import { jakartaDate, jakartaParts } from '@/domain/schedule';
+import { isValidDateKey, jakartaDate, jakartaParts } from '@/domain/schedule';
 import type { AiCorrectionKind, KasusStatus, MediaStage, PriorityLabel, User } from '@/domain/types';
 import { createServerDeps } from '@/app/api/_lib/http';
 import type { StaffKasusRecord } from '@/infrastructure/repositories/staff-contracts';
@@ -224,7 +224,7 @@ export function createSupabaseStaffApi(): StaffApi {
     },
 
     async listScheduleBlocks(actor, dateKey) {
-      if (!isKoordinator(actor)) return [];
+      if (!isKoordinator(actor) || !isValidDateKey(dateKey)) return [];
       const dayStart = jakartaDate(dateKey, 0);
       const dayEnd = new Date(dayStart.getTime() + 24 * 3600 * 1000);
       const slots = await deps().staff.listScheduledSlots(dayStart.toISOString(), dayEnd.toISOString());

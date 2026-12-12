@@ -91,6 +91,14 @@ async function main() {
       fail(`View publik ${viewName} gagal dibaca sebagai anon: ${error.message}`);
     } else {
       ok(`View publik ${viewName} terbaca sebagai anon (${data?.length ?? 0} sampel)`);
+      if (viewName === 'public_laporan_summary') {
+        const leakedName = (data ?? []).find((row) => row.reporter_name !== 'Warga');
+        if (leakedName) {
+          fail(
+            `PRIVASI: public_laporan_summary masih menampilkan nama selain "Warga" (pastikan migrasi 20261212000003 sudah dijalankan)`,
+          );
+        }
+      }
     }
   }
 
@@ -154,10 +162,56 @@ async function main() {
 
   for (const item of blockedRpcCalls) {
     const { error } = await item.call;
+    const isPermissionDenied = Boolean(
+      error &&
+        (error.code === '42501' || /permission denied|akses anonim ditolak/i.test(error.message)),
+    );
     if (!error) {
       fail(`KEAMANAN: RPC ${item.name} seharusnya menolak anon tetapi berhasil`);
+    } else if (!isPermissionDenied) {
+      fail(
+        `RPC ${item.name} gagal bukan karena penolakan izin (${error.code ?? 'no-code'}: ${error.message}); pastikan semua migrasi sudah dijalankan`,
+      );
     } else {
       ok(`RPC ${item.name} menolak anon (${error.message})`);
+    }
+  }
+
+  // Pastikan fungsi patch staff_workflow_fixes (20261212000004) dan audit_fixes (20261212000005) terpasang
+  const { error: roleGuardErr } = await admin.rpc('staff_assign', {
+    p_kasus_id: 'KS-0001',
+    p_expected_status: 'DILAPORKAN',
+    p_kind: 'verifikasi',
+    p_petugas_id: '00000000-0000-4000-8000-000000000002',
+    p_actor_id: '00000000-0000-4000-8000-000000000099',
+    p_note: 'cek db-check',
+  });
+  if (!roleGuardErr || !roleGuardErr.message.includes('FORBIDDEN')) {
+    fail(
+      `Fungsi staff_assign belum menegakkan cek aktor koordinator (pastikan migrasi 20261212000004 sudah dijalankan): ${roleGuardErr?.message ?? 'tidak error'}`,
+    );
+  } else {
+    ok('Guard peran koordinator pada staff_assign aktif (FORBIDDEN)');
+  }
+
+  const [{ data: koorRow }, { data: openKasus }] = await Promise.all([
+    admin.from('users').select('id').eq('role', 'koordinator').eq('is_active', true).limit(1).maybeSingle(),
+    admin.from('kasus').select('id, status').eq('status', 'DILAPORKAN').limit(1).maybeSingle(),
+  ]);
+  if (koorRow?.id && openKasus?.id) {
+    const { error: prereqErr } = await admin.rpc('staff_change_status', {
+      p_kasus_id: openKasus.id,
+      p_expected_status: 'DILAPORKAN',
+      p_to_status: 'DIJADWALKAN',
+      p_actor_id: koorRow.id,
+      p_reason: 'cek prasyarat db-check',
+    });
+    if (!prereqErr || !prereqErr.message.includes('PREREQUISITE_MISSING')) {
+      fail(
+        `Fungsi staff_change_status belum menegakkan prasyarat jadwal (pastikan migrasi 20261212000005 sudah dijalankan): ${prereqErr?.message ?? 'tidak error'}`,
+      );
+    } else {
+      ok('Guard prasyarat staff_change_status aktif (PREREQUISITE_MISSING)');
     }
   }
 

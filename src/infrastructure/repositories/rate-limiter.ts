@@ -115,7 +115,7 @@ export async function checkReportDailyLimit(
   };
 }
 
-export async function checkAndConsumeOtpLimit(
+export async function checkOtpLimit(
   repo: RateLimitRepository,
   phone: string,
   nowMs: number = Date.now(),
@@ -146,11 +146,10 @@ export async function checkAndConsumeOtpLimit(
     };
   }
 
-  await repo.recordEvent('otp_request', phone);
   return {
     allowed: true,
-    count: count + 1,
-    remaining: Math.max(0, limit - (count + 1)),
+    count,
+    remaining: Math.max(0, limit - count),
     retryAfterSeconds: 0,
   };
 }

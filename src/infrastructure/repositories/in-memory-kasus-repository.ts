@@ -209,7 +209,7 @@ export class InMemoryKasusRepository implements KasusRepository, AiRunRepository
     const matches: ActiveKasusCandidate[] = [];
 
     for (const kasus of this.kasusMap.values()) {
-      if (!activeSet.has(kasus.status)) {
+      if (!activeSet.has(kasus.status) || kasus.duplicateFlag === 'merged') {
         continue;
       }
       if (damageTypes && damageTypes.length > 0 && !damageTypes.includes(kasus.damageType)) {

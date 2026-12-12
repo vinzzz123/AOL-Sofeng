@@ -312,6 +312,23 @@ describe('Ubah status manual dan sembunyikan foto', () => {
     expect(staff.calls[0]?.input).toEqual({ kasusId: 'KS-0060', expectedStatus: 'DIJADWALKAN', to: 'DITOLAK', actorId: KOOR.id, reason: 'anggaran habis' });
   });
 
+  it('ubah status manual menolak pindah ke tahap butuh petugas atau jadwal bila prasyarat belum ada', async () => {
+    const { staff, deps } = setup();
+    staff.add({ kasus: kasus('KS-0061', 'DILAPORKAN') });
+    await expectAppError(changeStatusUseCase({ actor: KOOR, kasusId: 'KS-0061', to: 'MENUNGGU_VERIFIKASI', reason: 'Cek cepat' }, deps), 'PREREQUISITE_MISSING');
+    await expectAppError(changeStatusUseCase({ actor: KOOR, kasusId: 'KS-0061', to: 'DALAM_PENILAIAN', reason: 'Nilai cepat' }, deps), 'PREREQUISITE_MISSING');
+    await expectAppError(changeStatusUseCase({ actor: KOOR, kasusId: 'KS-0061', to: 'DIJADWALKAN', reason: 'Jadwal cepat' }, deps), 'PREREQUISITE_MISSING');
+    await expectAppError(changeStatusUseCase({ actor: KOOR, kasusId: 'KS-0061', to: 'DIKERJAKAN', reason: 'Kerjakan cepat' }, deps), 'PREREQUISITE_MISSING');
+    expect(staff.calls).toHaveLength(0);
+
+    staff.add({
+      kasus: kasus('KS-0062', 'DIJADWALKAN'),
+      schedule: { start: '2026-12-14T01:00:00Z', end: '2026-12-14T03:00:00Z', workerIds: [P1.id] },
+    });
+    await changeStatusUseCase({ actor: KOOR, kasusId: 'KS-0062', to: 'DIKERJAKAN', reason: 'Petugas sudah mulai di lapangan' }, deps);
+    expect(staff.calls).toHaveLength(1);
+  });
+
   it('foto yang tidak ada di kasus menghasilkan 404', async () => {
     const { staff, deps } = setup();
     await setEvidenceHiddenUseCase({ actor: KOOR, kasusId: 'KS-0060', evidenceId: 'b-1', hidden: true }, deps);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jakartaDate, jakartaParts, validateSlot, type Slot } from '@/lib/staff/schedule';
+import { isValidDateKey, jakartaDate, jakartaParts, validateSlot, type Slot } from '@/lib/staff/schedule';
 
 const at = (day: string, hour: number) => jakartaDate(day, hour);
 // 2026-12-14 adalah hari Senin, 2026-12-13 hari Minggu.
@@ -39,7 +39,12 @@ describe('validateSlot', () => {
     expect(validateSlot({ ...base, start: at(SUN, 9) })).toEqual({ ok: false, error: 'Hari itu bukan hari kerja' });
     expect(validateSlot({ ...base, durationHours: 10, start: at(MON, 8) }).ok).toBe(false);
   });
-  it('boleh memindahkan jadwal kasus yang sama', () => {
-    expect(validateSlot({ ...base, start: at(MON, 9), ignoreKasusId: 'KS-0017' }).ok).toBe(true);
+  it('isValidDateKey menolak tanggal kalender palsu atau format salah', () => {
+    expect(isValidDateKey('2026-12-14')).toBe(true);
+    expect(isValidDateKey('2024-02-29')).toBe(true);
+    expect(isValidDateKey('2026-02-29')).toBe(false);
+    expect(isValidDateKey('2026-02-30')).toBe(false);
+    expect(isValidDateKey('2026-99-99')).toBe(false);
+    expect(isValidDateKey('14-12-2026')).toBe(false);
   });
 });

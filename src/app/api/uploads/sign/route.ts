@@ -34,7 +34,8 @@ export async function POST(request: Request) {
           .from(UPLOAD_LIMITS.stagingBucket)
           .createSignedUploadUrl(stagingPath);
         if (error || !data) {
-          throw new AppError('SIGN_UPLOAD_FAILED', 500, error?.message ?? 'Gagal membuat signed upload URL');
+          console.error('[uploads/sign]', error);
+          throw new AppError('SIGN_UPLOAD_FAILED', 500, 'Gagal menyiapkan tautan unggahan file');
         }
         return {
           signedUrl: data.signedUrl,

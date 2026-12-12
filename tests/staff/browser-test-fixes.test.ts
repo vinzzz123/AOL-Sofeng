@@ -2,12 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { verifyOtpUseCase } from '@/application/auth';
+import { createStaffUserUseCase, requestOtpUseCase, verifyOtpUseCase } from '@/application/auth';
 import { isAppError } from '@/application/errors';
 import { assignTaskUseCase, setEvidenceHiddenUseCase } from '@/application/staff-workflow';
 import { validStartHours } from '@/domain/schedule';
 import { embedNonHttpsImage } from '@/infrastructure/ai/evidence-images';
+import { PhoneInUseError } from '@/infrastructure/repositories/contracts';
 import { InMemoryKasusRepository } from '@/infrastructure/repositories/in-memory-kasus-repository';
+import { InMemoryRateLimitRepository } from '@/infrastructure/repositories/rate-limiter';
 import { StaffWriteError } from '@/infrastructure/repositories/staff-contracts';
 import { SupabaseStaffRepository } from '@/infrastructure/repositories/supabase-staff-repository';
 import { assessmentSchema, assignmentSchema, finishSchema, verificationSchema } from '@/lib/staff/schemas';
@@ -291,5 +293,78 @@ describe('Perbaikan review PR #3/#4: skema kosong dan validasi UUID repository',
       status: 400,
     });
     expect(client.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe('Perbaikan audit komprehensif: OTP rate limit, duplikat HP staff, merged filter, dan migrasi 20261212000005', () => {
+  it('requestOtpUseCase tidak mengaktifkan cooldown bila sendOtp gagal, lalu menguncinya setelah sukses', async () => {
+    const rateLimiter = new InMemoryRateLimitRepository();
+    await expect(
+      requestOtpUseCase({
+        phone: '08110000011',
+        rateLimiter,
+        sendOtp: async () => {
+          throw new Error('SMS gateway mati');
+        },
+      }),
+    ).rejects.toThrow(/SMS gateway mati/);
+
+    const okRes = await requestOtpUseCase({
+      phone: '08110000011',
+      rateLimiter,
+      sendOtp: async () => {},
+    });
+    expect(okRes.ok).toBe(true);
+
+    await expect(
+      requestOtpUseCase({
+        phone: '08110000011',
+        rateLimiter,
+        sendOtp: async () => {},
+      }),
+    ).rejects.toMatchObject({ code: 'OTP_RATE_LIMITED', status: 429 });
+  });
+
+  it('createStaffUserUseCase melempar 409 PHONE_IN_USE dan rollback akun auth jika nomor HP sudah terpakai', async () => {
+    const repo = new InMemoryKasusRepository();
+    vi.spyOn(repo, 'createStaffProfile').mockRejectedValue(new PhoneInUseError());
+    const deleteAuthUser = vi.fn(async () => {});
+    const actor = makeUser('koor-1', 'koordinator');
+
+    await expect(
+      createStaffUserUseCase({
+        actor,
+        email: 'baru@laporrw.local',
+        password: 'Password123',
+        displayName: 'Petugas Baru',
+        role: 'petugas',
+        phone: '08110000011',
+        createAuthUser: async () => ({ userId: 'auth-baru-1' }),
+        deleteAuthUser,
+        repo,
+      }),
+    ).rejects.toMatchObject({ code: 'PHONE_IN_USE', status: 409 });
+
+    expect(deleteAuthUser).toHaveBeenCalledWith('auth-baru-1');
+  });
+
+  it('InMemoryKasusRepository.findActiveKasusNear mengabaikan kasus yang sudah ditandai merged', async () => {
+    const repo = new InMemoryKasusRepository();
+    const kMerged = await repo.createKasus({ damageType: 'jalan_rusak', lat: -6.2036, lng: 106.7805, duplicateFlag: 'merged' });
+    const kOpen = await repo.createKasus({ damageType: 'jalan_rusak', lat: -6.2036, lng: 106.7805 });
+
+    const near = await repo.findActiveKasusNear(-6.2036, 106.7805, 50, ['jalan_rusak']);
+    expect(near.map((item) => item.kasusId)).toEqual([kOpen.id]);
+    expect(near.some((item) => item.kasusId === kMerged.id)).toBe(false);
+  });
+
+  it('migrasi 20261212000005 menjaga prasyarat status, reset severity saat ditolak, dan izin RPC', () => {
+    const sqlPath = path.join(process.cwd(), 'supabase/migrations/20261212000005_audit_fixes.sql');
+    const sql = fs.readFileSync(sqlPath, 'utf8');
+    expect(sql).toContain("severity = CASE WHEN p_is_valid THEN p_severity ELSE NULL END");
+    expect(sql).toContain("RAISE EXCEPTION 'PREREQUISITE_MISSING';");
+    expect(sql).toContain('REVOKE ALL ON FUNCTION public.staff_submit_verification(');
+    expect(sql).toContain('REVOKE ALL ON FUNCTION public.staff_change_status(');
+    expect(sql).toContain('GRANT EXECUTE ON FUNCTION public.staff_change_status(text, text, text, uuid, text) TO service_role;');
   });
 });

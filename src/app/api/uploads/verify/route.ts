@@ -49,7 +49,8 @@ export async function POST(request: Request) {
             upsert: false,
           });
         if (error) {
-          throw new AppError('MEDIA_STORE_FAILED', 500, `Gagal menyimpan file bersih: ${error.message}`);
+          console.error('[uploads/verify]', error);
+          throw new AppError('MEDIA_STORE_FAILED', 500, 'Gagal menyimpan file bukti yang telah diperiksa');
         }
       },
       removeStaging: async (stagingPath) => {

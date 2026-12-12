@@ -97,7 +97,8 @@ export type StaffWriteErrorCode =
   | 'SCHEDULE_CONFLICT'
   | 'FINISH_EVIDENCE_REQUIRED'
   | 'REASON_REQUIRED'
-  | 'INVALID_EVIDENCE';
+  | 'INVALID_EVIDENCE'
+  | 'PREREQUISITE_MISSING';
 
 export class StaffWriteError extends Error {
   constructor(public readonly code: StaffWriteErrorCode) {

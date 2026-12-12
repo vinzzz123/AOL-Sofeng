@@ -7,6 +7,13 @@ import { WORKING_HOURS } from '@/config/constants';
 
 const OFFSET_MS = 7 * 3600 * 1000; // WIB (UTC+7, tanpa waktu musim panas)
 
+export function isValidDateKey(dateKey: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return false;
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const parsed = new Date(Date.UTC(y!, m! - 1, d!));
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === dateKey;
+}
+
 export function jakartaParts(d: Date) {
   const j = new Date(d.getTime() + OFFSET_MS);
   return { weekday: j.getUTCDay(), hour: j.getUTCHours() + j.getUTCMinutes() / 60, dateKey: j.toISOString().slice(0, 10) };

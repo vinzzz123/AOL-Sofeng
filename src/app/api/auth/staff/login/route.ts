@@ -32,7 +32,7 @@ export async function POST(request: Request) {
         return { userId: data.user.id };
       },
       signOut: async () => {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
       },
     });
 

@@ -3,7 +3,7 @@ import { RATE_LIMITS } from '@/config/constants';
 import type { StaffRole, User, UserRole } from '@/domain/types';
 import type { KasusRepository, RateLimitRepository } from '@/infrastructure/repositories/contracts';
 import { PhoneInUseError } from '@/infrastructure/repositories/contracts';
-import { checkAndConsumeOtpLimit } from '@/infrastructure/repositories/rate-limiter';
+import { checkOtpLimit } from '@/infrastructure/repositories/rate-limiter';
 import { AppError } from './errors';
 
 export function normalizePhoneNumber(rawPhone: string): string {
@@ -65,7 +65,7 @@ export async function requestOtpUseCase(params: {
   sendOtp: (normalizedPhone: string) => Promise<void>;
 }): Promise<{ ok: true; phoneMasked: string; retryAfterSeconds: number }> {
   const normalizedPhone = normalizePhoneNumber(params.phone);
-  const limit = await checkAndConsumeOtpLimit(params.rateLimiter, normalizedPhone);
+  const limit = await checkOtpLimit(params.rateLimiter, normalizedPhone);
 
   if (!limit.allowed) {
     throw new AppError(
@@ -77,6 +77,7 @@ export async function requestOtpUseCase(params: {
   }
 
   await params.sendOtp(normalizedPhone);
+  await params.rateLimiter.recordEvent('otp_request', normalizedPhone);
   return {
     ok: true,
     phoneMasked: maskPhoneNumber(normalizedPhone),
@@ -244,6 +245,9 @@ export async function createStaffUserUseCase(params: {
     };
   } catch (err) {
     await params.deleteAuthUser(userId).catch(() => {});
+    if (err instanceof PhoneInUseError) {
+      throw new AppError('PHONE_IN_USE', 409, 'Nomor HP ini sudah terhubung ke akun lain.');
+    }
     throw err;
   }
 }

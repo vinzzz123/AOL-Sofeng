@@ -52,6 +52,7 @@ const WRITE_MESSAGES: Record<StaffWriteErrorCode, [number, string]> = {
   FINISH_EVIDENCE_REQUIRED: [400, 'Foto sesudah perbaikan dan catatan singkat wajib diisi'],
   REASON_REQUIRED: [400, 'Alasan wajib diisi (minimal 3 karakter)'],
   INVALID_EVIDENCE: [400, 'ID foto tidak valid'],
+  PREREQUISITE_MISSING: [409, 'Tugaskan petugas atau tetapkan jadwal terlebih dahulu sebelum pindah ke status ini'],
 };
 
 /** Galat tulis dari database menjadi AppError dengan pesan Indonesia; galat lain diteruskan apa adanya. */
@@ -256,6 +257,15 @@ export async function changeStatusUseCase(input: { actor: StaffActorRef; kasusId
   const record = await requireRecord(deps, input.kasusId);
   const check = canOverrideStatus(record.kasus.status, input.to, 'koordinator', input.reason);
   if (!check.allowed) throw new AppError('INVALID_TRANSITION', 409, check.error ?? 'Perubahan status tidak diizinkan');
+  if (input.to === 'MENUNGGU_VERIFIKASI' && !record.kasus.assignedVerifierId) {
+    throw new AppError('PREREQUISITE_MISSING', 409, 'Tugaskan petugas verifikasi terlebih dahulu melalui tombol Tugaskan');
+  }
+  if (input.to === 'DALAM_PENILAIAN' && !record.kasus.assignedEstimatorId) {
+    throw new AppError('PREREQUISITE_MISSING', 409, 'Tugaskan petugas penilaian terlebih dahulu melalui tombol Tugaskan');
+  }
+  if ((input.to === 'DIJADWALKAN' || input.to === 'DIKERJAKAN') && !record.schedule) {
+    throw new AppError('PREREQUISITE_MISSING', 409, 'Tetapkan jadwal perbaikan terlebih dahulu melalui menu Kalender');
+  }
   await write(() => deps.staff.changeStatus({ kasusId: input.kasusId, expectedStatus: record.kasus.status, to: input.to, actorId: input.actor.id, reason: input.reason.trim() }));
 }
 

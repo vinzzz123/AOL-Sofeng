@@ -332,11 +332,7 @@ function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
       }
 
       if (scanCursor + 1 >= bytes.length) {
-        if (!sawSof) {
-          throw new Error('Data gambar JPEG tidak lengkap');
-        }
-        out.push(bytes.subarray(pos));
-        return concatUint8Arrays(out);
+        throw new Error('Data gambar JPEG tidak lengkap');
       }
 
       out.push(bytes.subarray(pos, scanCursor));

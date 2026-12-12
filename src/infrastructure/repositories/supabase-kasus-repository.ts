@@ -824,6 +824,9 @@ export class SupabaseKasusRepository implements KasusRepository, AiRunRepository
       .select('*')
       .single();
 
+    if (error?.code === '23505' && error.message.includes('users_phone_key')) {
+      throw new PhoneInUseError();
+    }
     if (error || !data) {
       throw new Error(`Gagal menyimpan profil staff: ${error?.message ?? 'data kosong'}`);
     }

@@ -21,6 +21,7 @@ Panduan modul AI untuk tim (pemilik: Vincent). Kontrak endpoint ada di [api-cont
 1. Jalankan migrasi `supabase/migrations/20261212000001_ai_corrections_and_cost.sql` (tabel `ai_corrections`, fungsi `sum_ai_cost_since`).
 2. Isi env server: `ANTHROPIC_API_KEY`, opsional `ANTHROPIC_MODEL` (bawaan `claude-opus-5-5`) dan `AI_DAILY_BUDGET_USD` (bawaan 3).
 3. Tanpa kunci, aplikasi tetap jalan dengan skor dan aturan kode. Untuk demo tanpa biaya, kosongkan kunci.
+4. Foto dikirim ke Claude sebagai URL bertanda tangan. API Claude hanya menerima URL HTTPS; di Supabase lokal (`http://localhost`) server mengambil foto dan mengirimnya sebagai base64 (maks 5 MB per foto). Alasan galat dari API ditulis ke log server (`llm_call_failed`), sedangkan `ai_runs` menyimpan kodenya.
 
 ## Memanggil dari route server
 
@@ -41,7 +42,8 @@ Hook tidak pernah menimpa prioritas manual dan mencatat setiap panggilan ke `ai_
 
 | Untuk | Pekerjaan | Kebutuhan |
 | --- | --- | --- |
-| Yoseffino | Panggil `triggerAiAfterVerified` di route verifikasi (contoh di atas) | FR-60: prioritas naik setelah keparahan dari petugas |
+| Selesai (2026-12-12) | `triggerAiAfterVerified` dipanggil setelah verifikasi petugas di `application/staff-workflow.ts` (lewat `after()`); teruji di browser: P3 49 menjadi P2 60 | FR-60 |
+| Yoseffino | Jalankan migrasi `20261212000002_staff_workflow.sql` dan `20261212000003_public_reporter_name.sql` di Supabase hosting | Layar staf memakai data nyata |
 | Yoseffino | Jalankan migrasi baru di Supabase dan uji `sum_ai_cost_since` serta RLS `ai_corrections` | R12 di register risiko |
 | Yoseffino (bila Could disetujui) | Implementasi Supabase untuk `HotspotSource` (`ST_ClusterDBSCAN` + waktu SELESAI dari `status_events`), job terjadwal yang memanggil `summariseHotspotsUseCase` dan menyimpan hasilnya | FR-62, FR-63 |
 | Yoseffino (bila Could disetujui) | Route `GET /api/staff/jadwal/saran` yang mengisi `suggestScheduleUseCase` dari penilaian dan jadwal; persetujuan menyimpan jadwal dengan `from_ai_suggestion = true` | FR-64 |

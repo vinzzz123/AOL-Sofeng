@@ -68,6 +68,13 @@ Dokumen ini menjadi acuan paralel antara frontend (Afif), backend/database (Yose
   }
   ```
 
+### `POST /api/auth/logout`
+- Akses: siapa saja yang punya sesi (warga atau staf)
+- Mengakhiri sesi **di perangkat ini saja** (`signOut({ scope: 'local' })`); sesi di HP atau browser lain tetap aktif. Cookie sesi dihapus.
+- Request: `{}`
+- Response `200`: `{ "ok": true }`
+- Galat: `502 LOGOUT_FAILED` bila Supabase menolak; `503 SUPABASE_NOT_CONFIGURED` di mode pengembangan tanpa database.
+
 ### `POST /api/staff/users`
 - Akses: `koordinator` saja (`401`/`403` untuk peran lain, FR-04)
 - Request:

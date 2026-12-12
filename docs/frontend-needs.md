@@ -4,6 +4,12 @@ Dokumen ini dibuat oleh sisi frontend (Afif). Layar yang tercantum sudah jadi da
 (`src/lib/staff/mock-store.ts`) atau data contoh (`src/lib/dev-fixtures.ts`). Saat endpoint di bawah ini ada,
 cukup ganti implementasi `staffApi` di `src/lib/staff/api.ts` dan beri tahu frontend.
 
+**Status 2026-12-12 (branch `fix/uji-browser`):** semua layar staf (bagian 3 dan 4) sudah memakai data nyata
+lewat `getStaffApi()` di `src/lib/staff/api.ts` begitu Supabase dikonfigurasi; data tiruan hanya untuk pratinjau
+tanpa database. Implementasinya `src/lib/staff/supabase-staff-api.ts` (server action, bukan route HTTP baru).
+Penugasan verifikasi dan penilaian kini satu petugas (skema menyimpan satu petugas); tim 1-2 petugas dipilih saat
+menjadwalkan. `POST /api/auth/logout` sudah ada.
+
 ## 1. API publik yang perlu ditambah
 
 | Kebutuhan | Usulan | Dipakai di |
@@ -12,7 +18,7 @@ cukup ganti implementasi `staffApi` di `src/lib/staff/api.ts` dan beri tahu fron
 | Cari ID laporan (LP-) dan kasus (KS-) | `GET /api/kasus?q=LP-0045` | Semua Laporan |
 | Foto kecil di kartu | Tambah `thumbnailUrl: string \| null` di `PublicKasusSummary` (hanya foto yang tidak disembunyikan koordinator) | Kartu kasus |
 | Nomor HP disamarkan untuk navbar | `GET /api/me` mengembalikan `{ role, displayName, phoneMasked }` | Navbar akun |
-| Keluar | `POST /api/auth/logout` | Navbar akun dan staf |
+| Keluar | `POST /api/auth/logout` (sudah ada, 2026-12-12) | Navbar akun dan staf |
 
 ## 2. Frame video untuk AI
 

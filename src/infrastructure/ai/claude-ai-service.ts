@@ -288,9 +288,13 @@ export class ClaudeAiService implements AiService {
     try {
       response = await this.deps.llm.generate({ system, content, schema });
     } catch (err) {
+      const errorCode = llmErrorCode(err);
+      // ai_runs hanya menyimpan kode; alasan dari API (mis. "Only HTTPS URLs are supported.") ditulis ke log server
+      // supaya kegagalan bisa didiagnosis tanpa mengulang panggilan berbayar (temuan uji browser F5).
+      console.warn(JSON.stringify({ scope: 'ai', event: 'llm_call_failed', model: this.deps.llm.model, errorCode, message: errorMessage(err) }));
       return {
         ok: false,
-        errorCode: llmErrorCode(err),
+        errorCode,
         usage: {
           model: this.deps.llm.model,
           latencyMs: this.now() - startedAt,
@@ -334,4 +338,10 @@ function withFailure<T extends AiCallMeta>(fallbackResult: T, attempt: { errorCo
     valid: false,
     errorCode: attempt.errorCode,
   };
+}
+
+/** Pesan galat singkat untuk log; tanpa isi permintaan (foto atau teks warga) dan tanpa kunci API. */
+function errorMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  return raw.length > 300 ? `${raw.slice(0, 300)}…` : raw;
 }

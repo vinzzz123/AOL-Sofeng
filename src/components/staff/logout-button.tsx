@@ -16,8 +16,8 @@ export function LogoutButton({ className }: { className?: string }) {
     setBusy(true);
     const result = await postJson('/api/auth/logout', {});
     setBusy(false);
-    // 404: endpoint belum dibuat backend; SUPABASE_NOT_CONFIGURED: mode pengembangan tanpa sesi nyata.
-    if (!result.ok && result.error.status !== 404 && result.error.code !== 'SUPABASE_NOT_CONFIGURED') {
+    // SUPABASE_NOT_CONFIGURED: mode pengembangan tanpa sesi nyata.
+    if (!result.ok && result.error.code !== 'SUPABASE_NOT_CONFIGURED') {
       setError(result.error.message);
       return;
     }

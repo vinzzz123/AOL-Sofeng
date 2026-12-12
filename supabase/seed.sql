@@ -3,7 +3,10 @@
 -- ============================================================================
 -- Catatan pairing Auth Supabase:
 -- 1. Warga memakai Test Phone Numbers di Supabase Dashboard -> Auth -> Phone:
---    +628110000011=123456, +628110000012=123456, +628110000013=123456
+--    628110000011=123456, 628110000012=123456, 628110000013=123456
+--    Supabase Auth menyimpan nomor tanpa '+' (auth.users.phone = '62...') dan provider_id identitas phone = id user;
+--    public.users.phone tetap format aplikasi '+62...' (normalizePhoneNumber). Format '+62' di auth.users membuat
+--    Auth tidak menemukan akun seed, membuat user baru, lalu profil gagal disimpan (temuan uji browser F4).
 -- 2. Staff (Koordinator & Petugas) di-seed dengan password demo: DemoStaff123!
 --    Untuk environment baru, Anda juga dapat membuat staff lewat POST /api/staff/users.
 
@@ -93,7 +96,7 @@ VALUES
     'authenticated',
     'authenticated',
     NULL,
-    '+628110000011',
+    '628110000011',
     NULL,
     NULL,
     now(),
@@ -112,7 +115,7 @@ VALUES
     'authenticated',
     'authenticated',
     NULL,
-    '+628110000012',
+    '628110000012',
     NULL,
     NULL,
     now(),
@@ -131,7 +134,7 @@ VALUES
     'authenticated',
     'authenticated',
     NULL,
-    '+628110000013',
+    '628110000013',
     NULL,
     NULL,
     now(),
@@ -160,9 +163,9 @@ VALUES
   ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', '{"sub":"00000000-0000-4000-8000-000000000001","email":"koordinator.demo@laporrw.local","email_verified":true}'::jsonb, 'email', now(), now(), now()),
   ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', '{"sub":"00000000-0000-4000-8000-000000000002","email":"petugas1.demo@laporrw.local","email_verified":true}'::jsonb, 'email', now(), now(), now()),
   ('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000003', '{"sub":"00000000-0000-4000-8000-000000000003","email":"petugas2.demo@laporrw.local","email_verified":true}'::jsonb, 'email', now(), now(), now()),
-  ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000011', '+628110000011', '{"sub":"00000000-0000-4000-8000-000000000011","phone":"+628110000011","phone_verified":true}'::jsonb, 'phone', now(), now(), now()),
-  ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000012', '+628110000012', '{"sub":"00000000-0000-4000-8000-000000000012","phone":"+628110000012","phone_verified":true}'::jsonb, 'phone', now(), now(), now()),
-  ('00000000-0000-4000-8000-000000000013', '00000000-0000-4000-8000-000000000013', '+628110000013', '{"sub":"00000000-0000-4000-8000-000000000013","phone":"+628110000013","phone_verified":true}'::jsonb, 'phone', now(), now(), now())
+  ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000011', '{"sub":"00000000-0000-4000-8000-000000000011","phone":"628110000011","phone_verified":true}'::jsonb, 'phone', now(), now(), now()),
+  ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000012', '{"sub":"00000000-0000-4000-8000-000000000012","phone":"628110000012","phone_verified":true}'::jsonb, 'phone', now(), now(), now()),
+  ('00000000-0000-4000-8000-000000000013', '00000000-0000-4000-8000-000000000013', '00000000-0000-4000-8000-000000000013', '{"sub":"00000000-0000-4000-8000-000000000013","phone":"628110000013","phone_verified":true}'::jsonb, 'phone', now(), now(), now())
 ON CONFLICT DO NOTHING;
 
 -- 2. Profil public.users (1 Koordinator, 2 Petugas, 3 Warga contoh)

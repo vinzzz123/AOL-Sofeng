@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { RATE_LIMITS } from '@/config/constants';
 import type { StaffRole, User, UserRole } from '@/domain/types';
 import type { KasusRepository, RateLimitRepository } from '@/infrastructure/repositories/contracts';
+import { PhoneInUseError } from '@/infrastructure/repositories/contracts';
 import { checkAndConsumeOtpLimit } from '@/infrastructure/repositories/rate-limiter';
 import { AppError } from './errors';
 
@@ -131,12 +132,22 @@ export async function verifyOtpUseCase(params: {
     );
   }
 
-  const profile = await params.repo.upsertWargaProfile({
-    id: userId,
-    phone: normalizedPhone,
-    displayName: params.displayName ?? null,
-    consentAcceptedAt: existing?.consentAcceptedAt ?? new Date().toISOString(),
-  });
+  let profile: User;
+  try {
+    profile = await params.repo.upsertWargaProfile({
+      id: userId,
+      phone: normalizedPhone,
+      displayName: params.displayName ?? null,
+      consentAcceptedAt: existing?.consentAcceptedAt ?? new Date().toISOString(),
+    });
+  } catch (err) {
+    if (err instanceof PhoneInUseError) {
+      // Nomor ini milik akun lain (mis. data impor dengan format nomor berbeda): jangan biarkan sesi setengah jadi.
+      await params.signOut?.().catch(() => {});
+      throw new AppError('PHONE_IN_USE', 409, 'Nomor HP ini sudah terhubung ke akun lain. Hubungi koordinator RW.');
+    }
+    throw err;
+  }
 
   return {
     user: {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { useRef, useSyncExternalStore, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
 
 interface OtpInputProps {
@@ -11,10 +11,22 @@ interface OtpInputProps {
   describedById?: string;
 }
 
+const COARSE_POINTER = '(pointer: coarse)';
+const isCoarsePointer = () => window.matchMedia(COARSE_POINTER).matches;
+function subscribeCoarsePointer(onChange: () => void) {
+  const query = window.matchMedia(COARSE_POINTER);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
 /** Kotak kode satu digit per kolom. Mendukung ketik, hapus, panah, dan tempel (paste) kode penuh. */
 export function OtpInput({ value, onChange, length = 6, invalid, describedById }: OtpInputProps) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const digits = Array.from({ length }, (_, i) => value[i] ?? '');
+  // autocomplete="one-time-code" hanya di perangkat sentuh: di HP kode dari SMS bisa diisi otomatis, sedangkan
+  // Chrome desktop menimpa kotak itu dengan lapisan pratinjau abu-abu sehingga digit pertama tak terlihat
+  // (temuan uji browser F9). Desktop tidak punya isi otomatis SMS, jadi tidak ada yang hilang.
+  const smsAutofill = useSyncExternalStore(subscribeCoarsePointer, isCoarsePointer, () => false);
 
   function focusAt(i: number) {
     refs.current[Math.min(Math.max(i, 0), length - 1)]?.focus();
@@ -67,7 +79,7 @@ export function OtpInput({ value, onChange, length = 6, invalid, describedById }
           }}
           value={d}
           inputMode="numeric"
-          autoComplete={i === 0 ? 'one-time-code' : 'off'}
+          autoComplete={i === 0 && smsAutofill ? 'one-time-code' : 'off'}
           maxLength={length}
           aria-label={`Digit ${i + 1}`}
           aria-invalid={invalid}

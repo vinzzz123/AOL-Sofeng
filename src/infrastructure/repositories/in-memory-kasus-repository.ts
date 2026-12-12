@@ -38,6 +38,7 @@ import type {
   SetPriorityOptions,
   SetPriorityResult,
 } from './contracts';
+import { PhoneInUseError } from './contracts';
 
 function formatSeqId(prefix: 'KS' | 'LP', seq: number): string {
   return seq < 10000 ? `${prefix}-${String(seq).padStart(4, '0')}` : `${prefix}-${seq}`;
@@ -632,6 +633,9 @@ export class InMemoryKasusRepository implements KasusRepository, AiRunRepository
     consentAcceptedAt: string;
   }): Promise<User> {
     const existing = this.users.get(input.id);
+    if ([...this.users.values()].some((u) => u.id !== input.id && u.phone === input.phone)) {
+      throw new PhoneInUseError();
+    }
     const now = new Date().toISOString();
     const cleanName = input.displayName?.trim();
     const record: User = existing

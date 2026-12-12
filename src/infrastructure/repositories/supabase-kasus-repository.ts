@@ -34,6 +34,7 @@ import type {
   SetPriorityOptions,
   SetPriorityResult,
 } from './contracts';
+import { PhoneInUseError } from './contracts';
 
 function mapKasusRow(row: Record<string, unknown>): Kasus {
   return {
@@ -775,6 +776,9 @@ export class SupabaseKasusRepository implements KasusRepository, AiRunRepository
       .select('*')
       .single();
 
+    if (error?.code === '23505' && error.message.includes('users_phone_key')) {
+      throw new PhoneInUseError();
+    }
     if (error || !data) {
       throw new Error(`Gagal menyimpan profil warga: ${error?.message ?? 'data kosong'}`);
     }

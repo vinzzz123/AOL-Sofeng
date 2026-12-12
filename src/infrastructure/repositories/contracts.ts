@@ -96,6 +96,14 @@ export interface ListPublicKasusFilter {
   pageSize?: number;
 }
 
+/** Nomor HP sudah terhubung ke akun lain (unik di public.users). */
+export class PhoneInUseError extends Error {
+  constructor() {
+    super('PHONE_IN_USE');
+    this.name = 'PhoneInUseError';
+  }
+}
+
 export interface PaginatedResult<T> {
   items: T[];
   total: number;

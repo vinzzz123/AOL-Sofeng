@@ -26,6 +26,7 @@ const link = (href: string, label: string) => ({ href, label });
 export function SiteHeader({ account = null }: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
   const pathname = usePathname();
   const router = useRouter();
   // Halaman staf memakai header sendiri.
@@ -40,10 +41,15 @@ export function SiteHeader({ account = null }: SiteHeaderProps) {
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   async function logout() {
+    setLogoutError(null);
     setBusy(true);
     const result = await postJson('/api/auth/logout', {});
     setBusy(false);
-    if (!result.ok && result.error.status !== 404 && result.error.code !== 'SUPABASE_NOT_CONFIGURED') return;
+    // SUPABASE_NOT_CONFIGURED: mode pengembangan tanpa sesi nyata.
+    if (!result.ok && result.error.code !== 'SUPABASE_NOT_CONFIGURED') {
+      setLogoutError(result.error.message);
+      return;
+    }
     setOpen(false);
     router.replace('/');
     router.refresh();
@@ -104,6 +110,11 @@ export function SiteHeader({ account = null }: SiteHeaderProps) {
             <button type="button" onClick={logout} disabled={busy} className="flex h-12 w-full items-center rounded-xl px-3 text-left text-base font-medium text-danger-ink disabled:opacity-60">
               {busy ? 'Keluar…' : 'Keluar'}
             </button>
+            {logoutError && (
+              <p role="alert" className="px-3 pb-2 text-sm font-medium text-danger-ink">
+                {logoutError}
+              </p>
+            )}
           </>
         ) : (
           <Link href={LOGIN_HREF} onClick={() => setOpen(false)} className={cn(buttonVariants({ variant: 'outline', size: 'md' }), 'mt-2 w-full')}>

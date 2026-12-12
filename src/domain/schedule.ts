@@ -76,3 +76,15 @@ export function validateSlot(input: SlotInput, nameOf: (workerId: string) => str
   }
   return { ok: true, end };
 }
+
+/**
+ * Jam mulai bulat yang membuat pekerjaan selesai dalam jam kerja (FR-43). Kosong bila durasi melebihi satu hari
+ * kerja atau belum diketahui; daftar pilihan di layar tidak lagi menawarkan jam yang pasti ditolak (temuan F11).
+ */
+export function validStartHours(durationHours: number): number[] {
+  const { startHour, endHour } = WORKING_HOURS;
+  if (!(durationHours > 0)) return [];
+  const hours: number[] = [];
+  for (let h = startHour; h + durationHours <= endHour; h++) hours.push(h);
+  return hours;
+}

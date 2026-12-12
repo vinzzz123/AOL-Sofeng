@@ -8,7 +8,7 @@ import { PriorityBadge, StatusBadge } from '@/components/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { DAMAGE_TYPE_LABELS } from '@/config/constants';
 import { formatDateTimeId } from '@/lib/labels';
-import { staffApi } from '@/lib/staff/api';
+import { getStaffApi } from '@/lib/staff/api';
 import { requireStaff } from '@/lib/staff/session';
 
 export const metadata: Metadata = { title: 'Koreksi Kasus - LaporRW' };
@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
 export default async function KoreksiKasusPage({ params }: { params: Promise<{ id: string }> }) {
   const actor = await requireStaff(['koordinator']);
   const { id } = await params;
-  const k = await staffApi.getCoordinatorKasus(actor, id);
+  const k = await getStaffApi().getCoordinatorKasus(actor, id);
   if (!k) notFound();
 
   const box = 'flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-4 md:p-5';

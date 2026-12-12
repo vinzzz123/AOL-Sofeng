@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AssessmentForm } from '@/components/staff/assessment-form';
 import { TaskHeader } from '@/components/staff/task-header';
-import { staffApi } from '@/lib/staff/api';
+import { getStaffApi } from '@/lib/staff/api';
 import { requireStaff } from '@/lib/staff/session';
 
 export const metadata: Metadata = { title: 'Penilaian - LaporRW' };
@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const actor = await requireStaff(['petugas']);
   const { id } = await params;
-  const task = await staffApi.getTask(actor, id, 'penilaian');
+  const task = await getStaffApi().getTask(actor, id, 'penilaian');
   if (!task) notFound();
   return (
     <PetugasShell displayName={actor.displayName}>

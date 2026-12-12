@@ -5,7 +5,7 @@ import { AssignForm } from '@/components/staff/assign-form';
 import { KoordBar } from '@/components/staff/koord-bar';
 import { PriorityBadge, StatusBadge } from '@/components/status-badge';
 import { DAMAGE_TYPE_LABELS } from '@/config/constants';
-import { staffApi } from '@/lib/staff/api';
+import { getStaffApi } from '@/lib/staff/api';
 import { requireStaff } from '@/lib/staff/session';
 
 export const metadata: Metadata = { title: 'Tugaskan Petugas - LaporRW' };
@@ -14,11 +14,11 @@ export const dynamic = 'force-dynamic';
 export default async function TugaskanPage({ params }: { params: Promise<{ id: string }> }) {
   const actor = await requireStaff(['koordinator']);
   const { id } = await params;
-  const kasus = await staffApi.getCoordinatorKasus(actor, id);
+  const kasus = await getStaffApi().getCoordinatorKasus(actor, id);
   if (!kasus) notFound();
   const kind = kasus.status === 'DILAPORKAN' ? 'Verifikasi' : kasus.status === 'TERVERIFIKASI' ? 'Penilaian' : null;
   if (!kind) notFound();
-  const workers = await staffApi.listWorkers(actor);
+  const workers = await getStaffApi().listWorkers(actor);
 
   return (
     <>

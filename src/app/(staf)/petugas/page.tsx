@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button';
 import { DAMAGE_TYPE_LABELS } from '@/config/constants';
 import { formatDateTimeId } from '@/lib/labels';
-import { staffApi } from '@/lib/staff/api';
+import { getStaffApi } from '@/lib/staff/api';
 import { requireStaff } from '@/lib/staff/session';
 import { cn } from '@/lib/utils';
 
@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function BerandaPetugasPage() {
   const actor = await requireStaff(['petugas']);
-  const tasks = await staffApi.listTasks(actor);
+  const tasks = await getStaffApi().listTasks(actor);
   const count = (kind: string) => tasks.filter((t) => t.kind === kind).length;
   const next = [...tasks].sort((a, b) => (a.scheduledStart ?? '9999').localeCompare(b.scheduledStart ?? '9999') || a.priorityLabel.localeCompare(b.priorityLabel))[0];
   const tiles = [

@@ -6,8 +6,8 @@ import { ScheduleForm } from '@/components/staff/schedule-form';
 import { buttonVariants } from '@/components/ui/button';
 import { DAMAGE_TYPE_LABELS, WORKING_HOURS } from '@/config/constants';
 import { PRIORITY_META } from '@/lib/labels';
-import { WORKERS, jakartaDate, jakartaParts } from '@/lib/staff/schedule';
-import { staffApi } from '@/lib/staff/api';
+import { jakartaDate, jakartaParts } from '@/lib/staff/schedule';
+import { getStaffApi } from '@/lib/staff/api';
 import { requireStaff } from '@/lib/staff/session';
 import { cn } from '@/lib/utils';
 
@@ -31,9 +31,10 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
   const dateKey = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : today;
   const dayKeys = Array.from({ length: DAYS_SHOWN }, (_, i) => shiftDay(dateKey, i));
 
-  const [perDay, pending] = await Promise.all([Promise.all(dayKeys.map((d) => staffApi.listScheduleBlocks(actor, d))), staffApi.listPendingSchedule(actor)]);
+  const api = getStaffApi();
+  const [perDay, pending, workers] = await Promise.all([Promise.all(dayKeys.map((d) => api.listScheduleBlocks(actor, d))), api.listPendingSchedule(actor), api.listWorkers(actor)]);
   const hours = Array.from({ length: endHour - startHour + 1 }, (_, i) => startHour + i);
-  const lanes = dayKeys.flatMap((day, di) => WORKERS.map((w) => ({ day, di, worker: w, blocks: perDay[di]!.filter((b) => b.workerId === w.id) })));
+  const lanes = dayKeys.flatMap((day, di) => workers.map((w) => ({ day, di, worker: w, blocks: perDay[di]!.filter((b) => b.workerId === w.id) })));
 
   return (
     <>
@@ -77,7 +78,7 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
                     <p className="text-[13px]">
                       {p.durationHours} jam · {p.crewSize} petugas · {PRIORITY_META[p.priorityLabel].label}
                     </p>
-                    <ScheduleForm item={p} dateKey={dateKey} workers={WORKERS.map((w) => ({ id: w.id, name: w.name }))} />
+                    <ScheduleForm item={p} dateKey={dateKey} workers={workers.map((w) => ({ id: w.id, name: w.name }))} />
                   </li>
                 ))}
               </ul>

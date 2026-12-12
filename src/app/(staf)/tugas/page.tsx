@@ -7,7 +7,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DAMAGE_TYPE_LABELS } from '@/config/constants';
 import { formatDateTimeId } from '@/lib/labels';
-import { staffApi } from '@/lib/staff/api';
+import { getStaffApi } from '@/lib/staff/api';
 import { requireStaff } from '@/lib/staff/session';
 import type { TaskKind } from '@/lib/staff/types';
 import { cn } from '@/lib/utils';
@@ -27,7 +27,7 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 export default async function TugasPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const actor = await requireStaff(['petugas']);
   const params = await searchParams;
-  const tasks = await staffApi.listTasks(actor);
+  const tasks = await getStaffApi().listTasks(actor);
   const counts = Object.fromEntries(KINDS.map((k) => [k.kind, tasks.filter((t) => t.kind === k.kind).length])) as Record<TaskKind, number>;
   // Tanpa ?tab= berarti "Semua".
   const active: TaskKind | 'semua' = KINDS.find((k) => k.kind === first(params.tab))?.kind ?? 'semua';

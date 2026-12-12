@@ -36,7 +36,7 @@ import type {
 } from './contracts';
 import { PhoneInUseError } from './contracts';
 
-function mapKasusRow(row: Record<string, unknown>): Kasus {
+export function mapKasusRow(row: Record<string, unknown>): Kasus {
   return {
     id: row.id as string,
     damageType: row.damage_type as DamageType,

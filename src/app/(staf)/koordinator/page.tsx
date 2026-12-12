@@ -2,7 +2,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { KoordBar } from '@/components/staff/koord-bar';
-import { staffApi } from '@/lib/staff/api';
+import { getStaffApi } from '@/lib/staff/api';
 import { requireStaff } from '@/lib/staff/session';
 
 export const metadata: Metadata = { title: 'Beranda Koordinator - LaporRW' };
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function BerandaKoordinatorPage() {
   const actor = await requireStaff(['koordinator']);
-  const [queue, pending] = await Promise.all([staffApi.listQueue(actor), staffApi.listPendingSchedule(actor)]);
+  const [queue, pending] = await Promise.all([getStaffApi().listQueue(actor), getStaffApi().listPendingSchedule(actor)]);
   const awaitingAssign = queue.filter((i) => i.status === 'DILAPORKAN' || i.status === 'TERVERIFIKASI').length;
   const running = queue.filter((i) => i.status === 'DIJADWALKAN' || i.status === 'DIKERJAKAN').length;
   const needsCheck = queue.filter((i) => i.possibleDuplicateOf || i.gpsFlagged).length;

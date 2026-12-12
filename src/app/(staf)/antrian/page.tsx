@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DAMAGE_TYPE_LABELS } from '@/config/constants';
-import { staffApi } from '@/lib/staff/api';
+import { getStaffApi } from '@/lib/staff/api';
 import { requireStaff } from '@/lib/staff/session';
 import type { QueueItem } from '@/lib/staff/types';
 import { cn } from '@/lib/utils';
@@ -39,7 +39,7 @@ function Flags({ item }: { item: QueueItem }) {
 export default async function AntrianPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const actor = await requireStaff(['koordinator']);
   const params = await searchParams;
-  const items = await staffApi.listQueue(actor);
+  const items = await getStaffApi().listQueue(actor);
 
   return (
     <>

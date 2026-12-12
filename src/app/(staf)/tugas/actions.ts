@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { assessmentSchema, finishSchema, verificationSchema } from '@/lib/staff/schemas';
-import { staffApi } from '@/lib/staff/api';
+import { getStaffApi } from '@/lib/staff/api';
 import { requireStaff } from '@/lib/staff/session';
 import type { ActionResult } from '@/lib/staff/types';
 
@@ -14,7 +14,7 @@ export async function verifyAction(args: { kasusId: string; form: unknown; arriv
   const parsed = verificationSchema.safeParse(args.form);
   if (!parsed.success) return invalid(firstIssue(parsed.error));
   const v = parsed.data;
-  const result = await staffApi.submitVerification(actor, {
+  const result = await getStaffApi().submitVerification(actor, {
     kasusId: args.kasusId,
     isValid: v.decision === 'valid',
     severity: v.severity as 1 | 2 | 3 | 4 | undefined,
@@ -34,14 +34,14 @@ export async function assessAction(args: { kasusId: string; form: unknown }): Pr
   const parsed = assessmentSchema.safeParse(args.form);
   if (!parsed.success) return invalid(firstIssue(parsed.error));
   const v = parsed.data;
-  const result = await staffApi.submitAssessment(actor, { kasusId: args.kasusId, ...v, crewSizeNeeded: v.crewSizeNeeded as 1 | 2 });
+  const result = await getStaffApi().submitAssessment(actor, { kasusId: args.kasusId, ...v, crewSizeNeeded: v.crewSizeNeeded as 1 | 2 });
   if (result.ok) revalidatePath('/tugas');
   return result;
 }
 
 export async function startRepairAction(kasusId: string): Promise<ActionResult> {
   const actor = await requireStaff(['petugas']);
-  const result = await staffApi.startRepair(actor, kasusId);
+  const result = await getStaffApi().startRepair(actor, kasusId);
   if (result.ok) revalidatePath('/tugas');
   return result;
 }
@@ -50,7 +50,7 @@ export async function finishRepairAction(args: { kasusId: string; form: unknown;
   const actor = await requireStaff(['petugas']);
   const parsed = finishSchema.safeParse(args.form);
   if (!parsed.success) return invalid(firstIssue(parsed.error));
-  const result = await staffApi.finishRepair(actor, { kasusId: args.kasusId, afterToken: args.afterToken, ...parsed.data });
+  const result = await getStaffApi().finishRepair(actor, { kasusId: args.kasusId, afterToken: args.afterToken, ...parsed.data });
   if (result.ok) revalidatePath('/tugas');
   return result;
 }

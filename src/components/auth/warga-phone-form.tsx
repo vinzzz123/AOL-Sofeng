@@ -54,8 +54,8 @@ export function WargaPhoneForm({ next }: { next: string }) {
       <Field id="phone" label="Nomor HP" hint="Kami akan mengirim kode OTP lewat SMS." error={errors.phone?.message}>
         <Input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0812 3456 7890" aria-invalid={!!errors.phone} aria-describedby={describedBy('phone', errors.phone?.message, true)} {...register('phone')} />
       </Field>
-      <Field id="displayName" label="Nama (opsional)" hint="Kosongkan untuk tampil sebagai Warga" error={errors.displayName?.message}>
-        <Input id="displayName" autoComplete="name" placeholder="Kosongkan untuk tampil sebagai Warga" aria-describedby={describedBy('displayName', errors.displayName?.message, true)} {...register('displayName')} />
+      <Field id="displayName" label="Nama (opsional)" hint="Hanya terlihat oleh koordinator. Di halaman publik semua pelapor tampil sebagai Warga." error={errors.displayName?.message}>
+        <Input id="displayName" autoComplete="name" placeholder="Mis. Budi" aria-describedby={describedBy('displayName', errors.displayName?.message, true)} {...register('displayName')} />
       </Field>
       <div>
         <label className="flex items-start gap-3 text-sm leading-snug">

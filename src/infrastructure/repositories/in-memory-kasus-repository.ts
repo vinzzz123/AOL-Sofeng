@@ -505,12 +505,11 @@ export class InMemoryKasusRepository implements KasusRepository, AiRunRepository
       return null;
     }
 
+    // Sama dengan view public_laporan_summary: nama pelapor tidak dibuka ke publik.
     const reports = (await this.listLaporanByKasusId(kasusId)).map((l) => {
-      const user = this.users.get(l.reporterId);
-      const cleanName = user?.displayName.trim();
       return {
         id: l.id,
-        reporterName: cleanName && cleanName.length > 0 ? cleanName : 'Warga',
+        reporterName: 'Warga',
         damageType: l.damageType,
         description: l.description,
         createdAt: l.createdAt,

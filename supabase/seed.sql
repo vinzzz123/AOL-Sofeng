@@ -311,12 +311,14 @@ VALUES
 ON CONFLICT (kasus_id) DO NOTHING;
 
 -- 8. Contoh jadwal perbaikan (termasuk jadwal 2 petugas untuk KS-0003)
+-- Jam jadwal dihitung dalam WIB (Asia/Jakarta): date_trunc di zona UTC membuat "09.00" menjadi 16.00 WIB,
+-- di luar jam kerja 08-17 (temuan uji browser).
 INSERT INTO public.jadwal (id, kasus_id, scheduled_start, scheduled_end, from_ai_suggestion, approved_by, notes)
 VALUES
-  ('10000000-0000-4000-8000-000000000001', 'KS-0003', date_trunc('day', now() + interval '1 day') + interval '9 hours', date_trunc('day', now() + interval '1 day') + interval '13 hours', false, '00000000-0000-4000-8000-000000000001', 'Prioritas P1 pemangkasan pohon dengan 2 petugas'),
-  ('10000000-0000-4000-8000-000000000002', 'KS-0015', date_trunc('day', now() + interval '2 days') + interval '10 hours', date_trunc('day', now() + interval '2 days') + interval '12 hours', false, '00000000-0000-4000-8000-000000000001', 'Perbaikan atap balai warga'),
-  ('10000000-0000-4000-8000-000000000003', 'KS-0004', date_trunc('day', now() - interval '19 days') + interval '8 hours', date_trunc('day', now() - interval '19 days') + interval '11 hours', false, '00000000-0000-4000-8000-000000000001', 'Pembersihan saluran selesai'),
-  ('10000000-0000-4000-8000-000000000004', 'KS-0008', date_trunc('day', now()) + interval '9 hours', date_trunc('day', now()) + interval '12 hours', false, '00000000-0000-4000-8000-000000000001', 'Perbaikan ayunan sedang dikerjakan')
+  ('10000000-0000-4000-8000-000000000001', 'KS-0003', (date_trunc('day', (now() + interval '1 day') AT TIME ZONE 'Asia/Jakarta') + interval '9 hours') AT TIME ZONE 'Asia/Jakarta', (date_trunc('day', (now() + interval '1 day') AT TIME ZONE 'Asia/Jakarta') + interval '13 hours') AT TIME ZONE 'Asia/Jakarta', false, '00000000-0000-4000-8000-000000000001', 'Prioritas P1 pemangkasan pohon dengan 2 petugas'),
+  ('10000000-0000-4000-8000-000000000002', 'KS-0015', (date_trunc('day', (now() + interval '2 days') AT TIME ZONE 'Asia/Jakarta') + interval '10 hours') AT TIME ZONE 'Asia/Jakarta', (date_trunc('day', (now() + interval '2 days') AT TIME ZONE 'Asia/Jakarta') + interval '12 hours') AT TIME ZONE 'Asia/Jakarta', false, '00000000-0000-4000-8000-000000000001', 'Perbaikan atap balai warga'),
+  ('10000000-0000-4000-8000-000000000003', 'KS-0004', (date_trunc('day', (now() - interval '19 days') AT TIME ZONE 'Asia/Jakarta') + interval '8 hours') AT TIME ZONE 'Asia/Jakarta', (date_trunc('day', (now() - interval '19 days') AT TIME ZONE 'Asia/Jakarta') + interval '11 hours') AT TIME ZONE 'Asia/Jakarta', false, '00000000-0000-4000-8000-000000000001', 'Pembersihan saluran selesai'),
+  ('10000000-0000-4000-8000-000000000004', 'KS-0008', (date_trunc('day', (now()) AT TIME ZONE 'Asia/Jakarta') + interval '9 hours') AT TIME ZONE 'Asia/Jakarta', (date_trunc('day', (now()) AT TIME ZONE 'Asia/Jakarta') + interval '12 hours') AT TIME ZONE 'Asia/Jakarta', false, '00000000-0000-4000-8000-000000000001', 'Perbaikan ayunan sedang dikerjakan')
 ON CONFLICT (kasus_id) DO NOTHING;
 
 INSERT INTO public.jadwal_petugas (jadwal_id, petugas_id)
@@ -347,8 +349,8 @@ VALUES
 -- 10. Contoh log AI (FR-66, tanpa PII/foto)
 INSERT INTO public.ai_runs (feature, kasus_id, laporan_id, model, latency_ms, input_tokens, output_tokens, estimated_cost_usd, valid, used_fallback, error_code)
 VALUES
-  ('urgency', 'KS-0001', 'LP-0001', 'claude-sonnet-4-5', 1420, 680, 95, 0.003465, true, false, NULL),
-  ('duplicate', 'KS-0001', 'LP-0002', 'claude-sonnet-4-5', 1890, 1120, 110, 0.005010, true, false, NULL),
+  ('urgency', 'KS-0001', 'LP-0001', 'claude-opus-5-5', 1420, 680, 95, 0.003465, true, false, NULL),
+  ('duplicate', 'KS-0001', 'LP-0002', 'claude-opus-5-5', 1890, 1120, 110, 0.005010, true, false, NULL),
   ('urgency', 'KS-0006', 'LP-0010', 'baseline-fallback', 2, 0, 0, 0, true, true, NULL);
 
 -- 11. Sinkronkan sequence agar ID berikutnya tidak bertabrakan dengan data seed

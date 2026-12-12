@@ -42,7 +42,7 @@ export function buildDevDetail(id: string): PublicKasusDetail | null {
   const events = PATH.slice(0, upTo + 1).map((s, i) => ({ id: `ev-${id}-${i}`, fromStatus: i === 0 ? null : PATH[i - 1] ?? null, toStatus: s, actorRole: roleFor(s) as 'warga' | 'petugas' | 'koordinator', note: null, createdAt: at(i) }));
   return {
     ...k,
-    reports: Array.from({ length: Math.min(k.distinctReporters, 3) }, (_, i) => ({ id: `LP-${String(40 + i).padStart(4, '0')}`, reporterName: i === 1 ? 'Budi Santoso' : 'Warga', damageType: k.damageType, description: i === 0 ? k.priorityReason ?? 'Kerusakan dilaporkan warga.' : 'Kondisi makin memburuk setelah hujan.', createdAt: at(i) })),
+    reports: Array.from({ length: Math.min(k.distinctReporters, 3) }, (_, i) => ({ id: `LP-${String(40 + i).padStart(4, '0')}`, reporterName: 'Warga', damageType: k.damageType, description: i === 0 ? k.priorityReason ?? 'Kerusakan dilaporkan warga.' : 'Kondisi makin memburuk setelah hujan.', createdAt: at(i) })),
     evidence: [],
     timeline: rejected ? [events[0]!, { id: `ev-${id}-x`, fromStatus: 'DILAPORKAN', toStatus: 'DITOLAK', actorRole: 'petugas', note: k.rejectedReason ?? 'Tidak ditemukan kerusakan di lokasi', createdAt: at(1) }] : events,
     verificationSummary: upTo >= 2 ? { severity: (k.severity ?? 2) as 1 | 2 | 3 | 4, estimatedDurationHours: 6, isValid: true, rejectedReason: null, notes: 'Kondisi sesuai laporan warga.', verifiedAt: at(2) } : null,

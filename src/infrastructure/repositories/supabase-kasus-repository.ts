@@ -558,28 +558,45 @@ export class SupabaseKasusRepository implements KasusRepository, AiRunRepository
     }
 
     const evidenceRows = (buktiRes.data as Record<string, unknown>[] | null) ?? [];
-    // shortcut: signed URL berlaku 1 jam per request GET /api/kasus/[id] agar foto hidden_by_boss tidak pernah dapat diakses lewat URL publik permanen
-    const evidence: PublicBuktiItem[] = await Promise.all(
-      evidenceRows.map(async (row) => {
-        const storagePath = row.storage_path as string;
-        const { data: signed } = await this.adminClient.storage
-          .from(UPLOAD_LIMITS.mediaBucket)
-          .createSignedUrl(storagePath, 3600);
+    // Signed URL berlaku 1 jam per request GET /api/kasus/[id] agar foto hidden_by_boss tidak pernah dapat diakses
+    // lewat URL publik permanen. Satu panggilan untuk semua foto; bukti yang berkasnya tidak ada di storage
+    // dilewati (bukan dikirim dengan url kosong) dan dicatat agar datanya bisa dibereskan.
+    const paths = evidenceRows.map((row) => row.storage_path as string);
+    const signedByPath = new Map<string, string>();
+    if (paths.length > 0) {
+      const { data: signedList, error: signError } = await this.adminClient.storage
+        .from(UPLOAD_LIMITS.mediaBucket)
+        .createSignedUrls(paths, 3600);
+      if (signError) {
+        throw new Error(`Gagal membuat URL bukti kasus ${kasusId}: ${signError.message}`);
+      }
+      for (const item of signedList ?? []) {
+        if (item.path && item.signedUrl && !item.error) signedByPath.set(item.path, item.signedUrl);
+      }
+    }
+    const missing = paths.filter((p) => !signedByPath.has(p));
+    if (missing.length > 0) {
+      console.warn(`[kasus ${kasusId}] ${missing.length} bukti tanpa berkas di storage dilewati`);
+    }
 
-        return {
+    const evidence: PublicBuktiItem[] = evidenceRows.flatMap((row) => {
+      const url = signedByPath.get(row.storage_path as string);
+      if (!url) return [];
+      return [
+        {
           id: row.id as string,
           stage: row.stage as PublicBuktiItem['stage'],
           mediaKind: row.media_kind as PublicBuktiItem['mediaKind'],
           mimeType: row.mime_type as SupportedMediaMime,
-          url: signed?.signedUrl ?? '',
+          url,
           durationSeconds:
             row.duration_seconds === null || row.duration_seconds === undefined
               ? null
               : Number(row.duration_seconds),
           createdAt: row.created_at as string,
-        };
-      }),
-    );
+        },
+      ];
+    });
 
     const summary = mapPublicKasusSummary(kasusRow as Record<string, unknown>);
     const verif = verifRes.data as Record<string, unknown> | null;

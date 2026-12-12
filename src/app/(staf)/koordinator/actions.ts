@@ -27,7 +27,7 @@ export async function assignAction(args: { kasusId: string; form: unknown }): Pr
 
 export async function scheduleAction(args: { kasusId: string; dateKey: string; startHour: number; workerIds: string[] }): Promise<ActionResult> {
   const actor = await requireStaff(['koordinator']);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(args.dateKey) || !Number.isFinite(args.startHour)) return fail('Tanggal atau jam tidak valid');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(args.dateKey) || !Number.isFinite(args.startHour) || !Array.isArray(args.workerIds)) return fail('Tanggal, jam, atau petugas tidak valid');
   const result = await getStaffApi().scheduleKasus(actor, { kasusId: args.kasusId, startIso: jakartaDate(args.dateKey, args.startHour).toISOString(), workerIds: args.workerIds });
   if (result.ok) done();
   return result;
@@ -38,13 +38,22 @@ export async function correctAction(args: { kasusId: string; form: unknown }): P
   const parsed = correctionSchema.safeParse(args.form);
   if (!parsed.success) return fail(firstIssue(parsed.error));
   const { priority, status, reason } = parsed.data;
-  if (priority) {
-    const r = await getStaffApi().overridePriority(actor, { kasusId: args.kasusId, label: priority, reason });
-    if (!r.ok) return r;
-  }
+  const api = getStaffApi();
+  let statusChanged = false;
   if (status) {
-    const r = await getStaffApi().changeStatus(actor, { kasusId: args.kasusId, to: status, reason });
+    const r = await api.changeStatus(actor, { kasusId: args.kasusId, to: status, reason });
     if (!r.ok) return r;
+    statusChanged = true;
+  }
+  if (priority) {
+    const r = await api.overridePriority(actor, { kasusId: args.kasusId, label: priority, reason });
+    if (!r.ok) {
+      if (statusChanged) {
+        done();
+        return fail(`Status sudah diubah, tetapi prioritas gagal diperbarui: ${r.error}`);
+      }
+      return r;
+    }
   }
   done();
   return { ok: true, data: undefined };

@@ -14,6 +14,7 @@ import {
 } from './staff-contracts';
 
 const WRITE_CODES: readonly StaffWriteErrorCode[] = [
+  'FORBIDDEN',
   'KASUS_NOT_FOUND',
   'STATUS_CHANGED',
   'NOT_ASSIGNED',
@@ -25,7 +26,14 @@ const WRITE_CODES: readonly StaffWriteErrorCode[] = [
   'SCHEDULE_CONFLICT',
   'FINISH_EVIDENCE_REQUIRED',
   'REASON_REQUIRED',
+  'INVALID_EVIDENCE',
 ];
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function requireUuid(value: string, code: StaffWriteErrorCode): void {
+  if (!UUID_RE.test(value)) throw new StaffWriteError(code);
+}
 
 // Kolom kasus plus data kerja staf dalam satu kueri (tanpa N+1).
 const RECORD_SELECT = `*,
@@ -188,6 +196,8 @@ export class SupabaseStaffRepository implements StaffWorkflowRepository {
   }
 
   async assign(input: { kasusId: string; expectedStatus: KasusStatus; kind: 'verifikasi' | 'penilaian'; petugasId: string; actorId: string; note: string | null }): Promise<void> {
+    requireUuid(input.actorId, 'FORBIDDEN');
+    requireUuid(input.petugasId, 'INVALID_WORKER');
     const { error } = await this.adminClient.rpc('staff_assign', {
       p_kasus_id: input.kasusId,
       p_expected_status: input.expectedStatus,
@@ -200,6 +210,7 @@ export class SupabaseStaffRepository implements StaffWorkflowRepository {
   }
 
   async submitVerification(input: Parameters<StaffWorkflowRepository['submitVerification']>[0]): Promise<void> {
+    requireUuid(input.petugasId, 'INVALID_WORKER');
     const { error } = await this.adminClient.rpc('staff_submit_verification', {
       p_kasus_id: input.kasusId,
       p_petugas_id: input.petugasId,
@@ -218,6 +229,7 @@ export class SupabaseStaffRepository implements StaffWorkflowRepository {
   }
 
   async submitAssessment(input: Parameters<StaffWorkflowRepository['submitAssessment']>[0]): Promise<void> {
+    requireUuid(input.petugasId, 'INVALID_WORKER');
     const { error } = await this.adminClient.rpc('staff_submit_assessment', {
       p_kasus_id: input.kasusId,
       p_petugas_id: input.petugasId,
@@ -231,6 +243,8 @@ export class SupabaseStaffRepository implements StaffWorkflowRepository {
   }
 
   async schedule(input: { kasusId: string; startIso: string; endIso: string; actorId: string; workerIds: string[] }): Promise<void> {
+    requireUuid(input.actorId, 'FORBIDDEN');
+    for (const workerId of input.workerIds) requireUuid(workerId, 'INVALID_WORKER');
     const { error } = await this.adminClient.rpc('staff_schedule', {
       p_kasus_id: input.kasusId,
       p_start: input.startIso,
@@ -242,11 +256,13 @@ export class SupabaseStaffRepository implements StaffWorkflowRepository {
   }
 
   async startRepair(kasusId: string, petugasId: string): Promise<void> {
+    requireUuid(petugasId, 'INVALID_WORKER');
     const { error } = await this.adminClient.rpc('staff_start_repair', { p_kasus_id: kasusId, p_petugas_id: petugasId });
     if (error) rethrowRpc('memulai perbaikan', error);
   }
 
   async finishRepair(input: Parameters<StaffWorkflowRepository['finishRepair']>[0]): Promise<void> {
+    requireUuid(input.petugasId, 'INVALID_WORKER');
     const { error } = await this.adminClient.rpc('staff_finish_repair', {
       p_kasus_id: input.kasusId,
       p_petugas_id: input.petugasId,
@@ -259,6 +275,7 @@ export class SupabaseStaffRepository implements StaffWorkflowRepository {
   }
 
   async changeStatus(input: { kasusId: string; expectedStatus: KasusStatus; to: KasusStatus; actorId: string; reason: string }): Promise<void> {
+    requireUuid(input.actorId, 'FORBIDDEN');
     const { error } = await this.adminClient.rpc('staff_change_status', {
       p_kasus_id: input.kasusId,
       p_expected_status: input.expectedStatus,
@@ -270,6 +287,7 @@ export class SupabaseStaffRepository implements StaffWorkflowRepository {
   }
 
   async setEvidenceHidden(input: { kasusId: string; buktiId: string; hidden: boolean; reason: string | null }): Promise<boolean> {
+    requireUuid(input.buktiId, 'INVALID_EVIDENCE');
     const { data, error } = await this.adminClient
       .from('bukti')
       .update({ hidden_by_boss: input.hidden, hidden_reason: input.hidden ? input.reason : null })

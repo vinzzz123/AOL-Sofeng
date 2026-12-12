@@ -39,6 +39,7 @@ export interface StaffWorkflowDeps {
 }
 
 const WRITE_MESSAGES: Record<StaffWriteErrorCode, [number, string]> = {
+  FORBIDDEN: [403, 'Hanya koordinator yang dapat melakukan tindakan ini'],
   KASUS_NOT_FOUND: [404, 'Kasus tidak ditemukan'],
   STATUS_CHANGED: [409, 'Status kasus sudah berubah. Muat ulang halaman lalu coba lagi.'],
   NOT_ASSIGNED: [403, 'Tugas ini tidak ditemukan atau bukan tugas Anda'],
@@ -50,6 +51,7 @@ const WRITE_MESSAGES: Record<StaffWriteErrorCode, [number, string]> = {
   SCHEDULE_CONFLICT: [409, 'Petugas sudah punya jadwal pada jam itu'],
   FINISH_EVIDENCE_REQUIRED: [400, 'Foto sesudah perbaikan dan catatan singkat wajib diisi'],
   REASON_REQUIRED: [400, 'Alasan wajib diisi (minimal 3 karakter)'],
+  INVALID_EVIDENCE: [400, 'ID foto tidak valid'],
 };
 
 /** Galat tulis dari database menjadi AppError dengan pesan Indonesia; galat lain diteruskan apa adanya. */
@@ -152,7 +154,12 @@ export async function submitVerificationUseCase(input: SubmitVerificationInput, 
   if (input.isValid && !input.arrivalToken) throw new AppError('ARRIVAL_PHOTO_REQUIRED', 400, 'Foto kedatangan wajib diambil');
   const photo = input.arrivalToken ? photoFromToken(input.arrivalToken, input.actor, 'verifikasi', deps.signingSecret) : null;
 
-  const gps = evaluateWorkerArrivalDistance(record.kasus.lat, record.kasus.lng, input.workerLat, input.workerLng);
+  let gps: ReturnType<typeof evaluateWorkerArrivalDistance>;
+  try {
+    gps = evaluateWorkerArrivalDistance(record.kasus.lat, record.kasus.lng, input.workerLat, input.workerLng);
+  } catch {
+    throw new AppError('INVALID_COORDINATES', 400, 'Koordinat lokasi tidak valid');
+  }
   await write(() =>
     deps.staff.submitVerification({
       kasusId: input.kasusId,
@@ -254,6 +261,9 @@ export async function changeStatusUseCase(input: { actor: StaffActorRef; kasusId
 
 export async function setEvidenceHiddenUseCase(input: { actor: StaffActorRef; kasusId: string; evidenceId: string; hidden: boolean }, deps: StaffWorkflowDeps): Promise<void> {
   requireRole(input.actor, 'koordinator');
-  const changed = await deps.staff.setEvidenceHidden({ kasusId: input.kasusId, buktiId: input.evidenceId, hidden: input.hidden, reason: input.hidden ? `Disembunyikan oleh ${input.actor.displayName}` : null });
+  let changed = false;
+  await write(async () => {
+    changed = await deps.staff.setEvidenceHidden({ kasusId: input.kasusId, buktiId: input.evidenceId, hidden: input.hidden, reason: input.hidden ? `Disembunyikan oleh ${input.actor.displayName}` : null });
+  });
   if (!changed) throw new AppError('EVIDENCE_NOT_FOUND', 404, 'Foto tidak ditemukan');
 }

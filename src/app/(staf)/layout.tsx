@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { staffApiSource } from '@/lib/staff/api';
 import { requireStaff } from '@/lib/staff/session';
 
+export const maxDuration = 60;
+
 export default async function StaffLayout({ children }: { children: ReactNode }) {
   await requireStaff(['petugas', 'koordinator']);
   return (

@@ -231,6 +231,8 @@ describe('Verifikasi lapangan oleh petugas (FR-30)', () => {
     staff.add({ kasus: assigned() });
     await expectAppError(submitVerificationUseCase({ actor: P2, kasusId: 'KS-0010', ...valid, arrivalToken: photoToken(P2.id, 'verifikasi') }, deps), 'NOT_ASSIGNED');
     await expectAppError(submitVerificationUseCase({ actor: P1, kasusId: 'KS-0010', ...valid, workerLat: null, arrivalToken: photoToken(P1.id, 'verifikasi') }, deps), 'ARRIVAL_LOCATION_REQUIRED');
+    await expectAppError(submitVerificationUseCase({ actor: P1, kasusId: 'KS-0010', ...valid, workerLat: 0, workerLng: 0, arrivalToken: photoToken(P1.id, 'verifikasi') }, deps), 'INVALID_COORDINATES');
+    await expectAppError(submitVerificationUseCase({ actor: P1, kasusId: 'KS-0010', ...valid, workerLat: 95, workerLng: 106.78, arrivalToken: photoToken(P1.id, 'verifikasi') }, deps), 'INVALID_COORDINATES');
     await expectAppError(submitVerificationUseCase({ actor: P1, kasusId: 'KS-0010', ...valid, arrivalToken: null }, deps), 'ARRIVAL_PHOTO_REQUIRED');
     await expectAppError(submitVerificationUseCase({ actor: P1, kasusId: 'KS-0010', ...valid, arrivalToken: photoToken(P2.id, 'verifikasi') }, deps), 'FORBIDDEN_ATTACHMENT');
     await expectAppError(submitVerificationUseCase({ actor: P1, kasusId: 'KS-0010', ...valid, arrivalToken: photoToken(P1.id, 'selesai') }, deps), 'INVALID_ATTACHMENT_STAGE');

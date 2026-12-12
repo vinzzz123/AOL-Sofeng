@@ -85,6 +85,7 @@ export interface StaffWorkflowRepository {
 }
 
 export type StaffWriteErrorCode =
+  | 'FORBIDDEN'
   | 'KASUS_NOT_FOUND'
   | 'STATUS_CHANGED'
   | 'NOT_ASSIGNED'
@@ -95,7 +96,8 @@ export type StaffWriteErrorCode =
   | 'INVALID_SCHEDULE'
   | 'SCHEDULE_CONFLICT'
   | 'FINISH_EVIDENCE_REQUIRED'
-  | 'REASON_REQUIRED';
+  | 'REASON_REQUIRED'
+  | 'INVALID_EVIDENCE';
 
 export class StaffWriteError extends Error {
   constructor(public readonly code: StaffWriteErrorCode) {

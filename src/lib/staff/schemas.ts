@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 // Isian kosong ("" dari radio atau input) berarti belum diisi, bukan angka 0; jadi pesan "wajib" yang tampil,
 // bukan pesan bawaan Zod berbahasa Inggris (temuan uji browser F8).
-const blankToUndefined = (v: unknown) => (v === '' || v === null ? undefined : v);
+const blankToUndefined = (v: unknown) => (v === null || (typeof v === 'string' && v.trim() === '') ? undefined : v);
 
 const hours = z.coerce.number({ message: 'Isi dengan angka' }).positive('Harus lebih dari 0').max(240, 'Maksimal 240 jam');
 const rupiah = z.coerce.number({ message: 'Isi dengan angka' }).int('Isi bilangan bulat').min(0, 'Tidak boleh negatif').max(10_000_000_000, 'Nilai terlalu besar');
@@ -25,8 +25,8 @@ export const verificationSchema = z
   });
 
 export const assessmentSchema = z.object({
-  estimatedDurationHours: hours,
-  estimatedCostRp: rupiah,
+  estimatedDurationHours: z.preprocess(blankToUndefined, hours),
+  estimatedCostRp: z.preprocess(blankToUndefined, rupiah),
   materialsNeeded: z.string().trim().min(3, 'Isi bahan dan alat').max(500, 'Maksimal 500 karakter'),
   crewSizeNeeded: z.coerce.number({ message: 'Isi dengan angka' }).int('Isi 1 atau 2').min(1, 'Isi 1 atau 2').max(2, 'Hanya tersedia 2 petugas'),
   notes: z.string().trim().max(500, 'Catatan maksimal 500 karakter').optional(),
@@ -34,8 +34,8 @@ export const assessmentSchema = z.object({
 
 export const finishSchema = z.object({
   note: z.string().trim().min(3, 'Catatan singkat wajib diisi').max(500, 'Maksimal 500 karakter'),
-  actualDurationHours: hours.optional().or(z.literal('').transform(() => undefined)),
-  actualCostRp: rupiah.optional().or(z.literal('').transform(() => undefined)),
+  actualDurationHours: z.preprocess(blankToUndefined, hours.optional()),
+  actualCostRp: z.preprocess(blankToUndefined, rupiah.optional()),
 });
 
 export type VerificationFormInput = z.input<typeof verificationSchema>;

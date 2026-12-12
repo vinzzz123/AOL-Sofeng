@@ -43,8 +43,8 @@ export function AssignForm({ kasusId, workers, taskLabel }: { kasusId: string; w
           ))}
         </Select>
       </Field>
-      <Field id="note" label="Catatan (opsional)" error={errors.note?.message}>
-        <textarea id="note" rows={3} className="w-full rounded-xl border border-[#c5d5cf] bg-white p-3 text-[15px] focus-visible:outline-2 focus-visible:outline-teal" {...register('note')} />
+      <Field id="note" label="Catatan (opsional)" hint="Dapat tampil di linimasa publik; hindari menulis nomor HP atau identitas warga." error={errors.note?.message}>
+        <textarea id="note" rows={3} aria-describedby={describedBy('note', errors.note?.message, true)} className="w-full rounded-xl border border-[#c5d5cf] bg-white p-3 text-[15px] focus-visible:outline-2 focus-visible:outline-teal" {...register('note')} />
       </Field>
       {formError && (
         <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm font-medium text-danger-ink">

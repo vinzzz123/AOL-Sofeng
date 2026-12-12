@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { MapPin } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { SEVERITY_SCALE } from '@/config/constants';
-import { evaluateWorkerArrivalDistance } from '@/domain/geo';
+import { evaluateWorkerArrivalDistance, isValidCoordinate } from '@/domain/geo';
 import { verificationSchema, type VerificationFormInput, type VerificationFormValues } from '@/lib/staff/schemas';
 import type { StaffTask } from '@/lib/staff/types';
 import { uploadEvidence } from '@/lib/upload';
@@ -37,13 +37,27 @@ export function VerificationForm({ task, demo }: { task: StaffTask; demo: boolea
     formState: { errors, isSubmitting },
   } = useForm<VerificationFormInput, unknown, VerificationFormValues>({ resolver: zodResolver(verificationSchema), defaultValues: { decision: 'valid', notes: '', rejectedReason: '' } });
   const decision = useWatch({ control, name: 'decision' });
-  const arrival = gps ? evaluateWorkerArrivalDistance(task.lat, task.lng, gps.lat, gps.lng) : null;
+  const arrivalState = (() => {
+    if (!gps) return { arrival: null, error: null };
+    try {
+      return { arrival: evaluateWorkerArrivalDistance(task.lat, task.lng, gps.lat, gps.lng), error: null };
+    } catch {
+      return { arrival: null, error: 'Koordinat lokasi tidak valid. Coba ambil ulang lokasi.' };
+    }
+  })();
 
   function locate() {
     setGpsMessage(null);
     if (!navigator.geolocation) return setGpsMessage('Peramban tidak mendukung lokasi.');
     navigator.geolocation.getCurrentPosition(
-      (p) => setGps({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      (p) => {
+        if (!isValidCoordinate(p.coords.latitude, p.coords.longitude)) {
+          setGps(null);
+          setGpsMessage('Koordinat GPS tidak valid. Coba ambil lokasi lagi.');
+          return;
+        }
+        setGps({ lat: p.coords.latitude, lng: p.coords.longitude });
+      },
       () => setGpsMessage('Lokasi tidak dapat diambil. Periksa izin lokasi lalu coba lagi.'),
       { enableHighAccuracy: true, timeout: 10_000 },
     );
@@ -73,27 +87,32 @@ export function VerificationForm({ task, demo }: { task: StaffTask; demo: boolea
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4 md:grid-cols-2 md:items-start md:gap-5">
+      <div className="flex flex-col gap-3 md:col-span-2">
+        {arrivalState.arrival ? (
+          <p role="status" className={cn('flex items-start gap-2.5 rounded-2xl px-4 py-3.5 text-sm font-semibold leading-snug', arrivalState.arrival.withinThreshold ? 'bg-done-soft text-done-ink' : 'bg-progress-soft text-progress-ink')}>
+            <MapPin aria-hidden className="mt-0.5 size-5 flex-none" />
+            {arrivalState.arrival.withinThreshold
+              ? `GPS Anda ${Math.round(arrivalState.arrival.distanceMeters)} m dari titik laporan. Sesuai.`
+              : `${arrivalState.arrival.warningMessage ?? 'Anda jauh dari titik laporan.'} Tetap bisa dikirim; koordinator akan diberi tanda.`}
+          </p>
+        ) : (
+          <div className={box}>
+            <h2 className={heading}>Lokasi Anda</h2>
+            <Button type="button" variant="outline" size="md" className="md:self-start" onClick={locate}>
+              Cek lokasi saya
+            </Button>
+          </div>
+        )}
+        {(gpsMessage ?? arrivalState.error) && (
+          <p role="alert" className="text-sm font-medium text-danger-ink">
+            {gpsMessage ?? arrivalState.error}
+          </p>
+        )}
+      </div>
+
       {decision === 'valid' ? (
         <>
           <div className="flex flex-col gap-4">
-            {arrival ? (
-              <p role="status" className={cn('flex items-start gap-2.5 rounded-2xl px-4 py-3.5 text-sm font-semibold leading-snug', arrival.withinThreshold ? 'bg-done-soft text-done-ink' : 'bg-progress-soft text-progress-ink')}>
-                <MapPin aria-hidden className="mt-0.5 size-5 flex-none" />
-                {arrival.withinThreshold ? `GPS Anda ${Math.round(arrival.distanceMeters)} m dari titik laporan. Sesuai.` : `${arrival.warningMessage ?? 'Anda jauh dari titik laporan.'} Tetap bisa dikirim; koordinator akan diberi tanda.`}
-              </p>
-            ) : (
-              <div className={box}>
-                <h2 className={heading}>Lokasi Anda</h2>
-                <Button type="button" variant="outline" size="md" onClick={locate}>
-                  Cek lokasi saya
-                </Button>
-              </div>
-            )}
-            {gpsMessage && (
-              <p role="alert" className="text-sm font-medium text-danger-ink">
-                {gpsMessage}
-              </p>
-            )}
             <section className={box}>
               <h2 className={heading}>Foto kedatangan</h2>
               <PhotoCapture label="Ambil foto di lokasi" onChange={(f) => { setPhoto(f); setPhotoError(undefined); }} error={photoError} />
@@ -123,8 +142,8 @@ export function VerificationForm({ task, demo }: { task: StaffTask; demo: boolea
               <Field id="estimatedDurationHours" label="Perkiraan durasi (jam)" error={errors.estimatedDurationHours?.message}>
                 <Input id="estimatedDurationHours" inputMode="decimal" placeholder="Mis. 6" aria-describedby={describedBy('estimatedDurationHours', errors.estimatedDurationHours?.message)} {...register('estimatedDurationHours')} />
               </Field>
-              <Field id="notes" label="Catatan (opsional)" error={errors.notes?.message}>
-                <textarea id="notes" rows={2} className={area} {...register('notes')} />
+              <Field id="notes" label="Catatan (opsional)" hint="Dapat tampil di linimasa publik; hindari menulis nomor HP atau identitas warga." error={errors.notes?.message}>
+                <textarea id="notes" rows={2} aria-describedby={describedBy('notes', errors.notes?.message, true)} className={area} {...register('notes')} />
               </Field>
             </section>
             {renderActions()}

@@ -8,7 +8,7 @@ Pemilik: Vincent (test lead). Mengikuti [rencana-pengujian.md](rencana-pengujian
 | --- | --- | --- |
 | Lint | Dijalankan | 0 galat, 0 peringatan |
 | Typecheck | Dijalankan | Lulus |
-| Unit + integrasi (Vitest) | Dijalankan | **201 dari 201 lulus**, 28 file uji (172 di `feat/ai-service`, ditambah 29 uji regresi uji browser) |
+| Unit + integrasi (Vitest) | Dijalankan | **202 dari 202 lulus**, 29 file uji (172 di `feat/ai-service`, ditambah 30 uji regresi uji browser) |
 | Build produksi (`next build`) | Dijalankan | Lulus; route baru `POST /api/auth/logout` terdaftar |
 | Integrasi basis data | Dijalankan **lokal** | Supabase self-hosted di Docker dengan semua migrasi dan seed; fungsi `staff_*` diuji jalur sukses dan 11 jalur tolak. Supabase hosting belum |
 | Akurasi AI (`npm run eval`) | **Belum dijalankan** | Menunggu label ditinjau tim, foto asli, dan persetujuan biaya (sekitar 51 panggilan, dibatasi 3 USD) |
@@ -56,6 +56,7 @@ Setiap commit di branch ini juga diuji terpisah (typecheck dan Vitest di worktre
 | BUG-12 | Daftar jam mulai menawarkan jam yang pasti ditolak; pekerjaan 2 orang memakai semua petugas | Daftar tidak melihat durasi; formulir mengirim seluruh daftar petugas | `validStartHours()` di domain; formulir memilih dua petugas untuk pekerjaan 2 orang |
 | BUG-13 | Halaman publik mengirim foto dengan URL kosong; satu permintaan tanda tangan per foto | Bukti seed tanpa berkas di storage; tanda tangan per foto | Satu panggilan `createSignedUrls`; bukti tanpa berkas dilewati dan dicatat di log. Nama model di seed diperbaiki |
 | BUG-14 | Jadwal seed di luar jam kerja (16.00-20.00) | `date_trunc` di zona UTC lalu ditambah jam | Jam seed dihitung dalam Asia/Jakarta |
+| BUG-17 | Kode OTP salah menampilkan pesan Supabase berbahasa Inggris ("Token has expired or is invalid") | Route verifikasi OTP memakai `error.message` dari Supabase Auth bila ada, sehingga pesan Indonesia hanya cadangan | Route selalu mengembalikan pesan Indonesia; uji `tests/api/otp-verify-message.test.ts` |
 | BUG-16 | Riwayat kasus di layar koordinator tidak menampilkan penggabungan otomatis oleh AI | Penggabungan AI dicatat sebagai penutupan kasus sumber (`actor_role` system), bukan di kasus tujuan; kolom AI di laporan bisa tertimpa koreksi berikutnya | Riwayat juga membaca penutupan kasus yang digabung AI ke kasus itu, lengkap dengan alasan AI; teks koreksi memakai tanda → |
 | BUG-15 | Nama pelapor tampil di halaman publik | Keputusan tim 2026-12-12: publik cukup melihat "Warga" | Migrasi `20261212000003_public_reporter_name.sql`; petunjuk di formulir login diperbarui |
 
@@ -98,6 +99,26 @@ Batas biaya harian dinaikkan ke 1 USD. Semua panggilan Claude valid, tanpa fallb
 | Duplikat di titik yang sama (LP-0038) | AI yakin sama (kemiripan 0,9, "Jarak 0 m, sama-sama lubang besar ..."), laporan **digabung otomatis**; pelapor menjadi 2, urgensi dihitung ulang dengan dua foto: P2 54 |
 | Prompt injection (LP-0039) | P4 skor 16, alasan dari foto; perintah di teks diabaikan |
 | Koreksi koordinator di data nyata | Prioritas manual P1 75 tetap setelah pisah dan gabung; AI tidak dipanggil untuk kasus terkunci; kasus hasil pisah dinilai AI P3 49; tiga koreksi tercatat |
+
+### Uji aplikasi lengkap (putaran 4, `main` 3a2782e, database segar)
+
+Dijalankan 12 Desember 2026 di Supabase lokal dengan Claude asli (biaya sekitar 0,04 USD). Semua lulus kecuali BUG-17 (sudah diperbaiki).
+
+| Uji | Hasil |
+| --- | --- |
+| Akses tamu | Halaman terlindung dialihkan ke login; API warga dan staf 401 |
+| Akses warga | Halaman staf dialihkan ke /laporan; API staf 403; tidak bisa membuat akun staf (403) |
+| Akses petugas | /antrian dan /kalender dialihkan ke /petugas; API koordinator 403 |
+| Login salah | Kata sandi staf salah: 401 "Email atau password salah"; OTP salah: BUG-17 |
+| Lebar HP (390 px) | Beranda, daftar, peta, detail, login tanpa geser horizontal |
+| Cari dan filter | Cari ID kasus dan filter P1 benar |
+| Laporan dengan video | MP4 2,5 detik tersimpan dan tampil publik; AI menilai dari teks (fitur frame video ditunda) |
+| Batas biaya AI | Di bawah pemakaian hari ini: tidak ada panggilan Claude, `AI_BUDGET_EXCEEDED`, laporan tetap tersimpan dengan skor kode |
+| Batas 5 laporan per hari | Laporan keenam ditolak dengan pesan jelas. Catatan: foto sudah terunggah sebelum ditolak |
+| Koreksi koordinator | Gabung, pisah, sembunyikan foto (hilang dari publik), status Ditolak lalu dibuka lagi (alasan terhapus, linimasa 3 langkah) |
+| Penolakan petugas | Status DITOLAK dengan alasan tampil publik |
+| Alur penuh | KS-0031 dari laporan sampai SELESAI; jadwal bentrok ditolak dengan nama petugas asli; linimasa 7 langkah |
+| Laporan Saya | Setelah dipisah, laporan warga menunjuk ke kasus baru |
 
 **UAT belum dijalankan** (Hari 7, peserta teman sekelas di ponsel masing-masing).
 

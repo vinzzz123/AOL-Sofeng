@@ -38,7 +38,8 @@ export async function POST(request: Request) {
           type: 'sms',
         });
         if (error || !data.user) {
-          throw new AppError('OTP_VERIFY_FAILED', 401, error?.message ?? 'Kode OTP salah atau kedaluwarsa');
+          // Pesan Supabase Auth berbahasa Inggris ("Token has expired or is invalid"); warga selalu melihat pesan Indonesia.
+          throw new AppError('OTP_VERIFY_FAILED', 401, 'Kode OTP salah atau sudah kedaluwarsa. Periksa kode atau minta kode baru.');
         }
         return { userId: data.user.id };
       },

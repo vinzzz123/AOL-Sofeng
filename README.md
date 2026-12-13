@@ -45,6 +45,10 @@ Aplikasi pelaporan, verifikasi lapangan, penilaian teknis, dan pemantauan perbai
    npm run db:check
    ```
 
+### Merekam Video Demo
+
+Langkah, akun demo, dan urutan adegan untuk ketiga peran: [`docs/panduan-video-demo.md`](docs/panduan-video-demo.md).
+
 ### Instalasi dan Pengecekan Kode
 
 ```bash

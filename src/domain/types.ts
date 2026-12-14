@@ -219,6 +219,8 @@ export interface VerifiedUploadDescriptor {
 // Public DTOs: dilarang memuat phone, email, actorId, GPS petugas, biaya estimasi, atau bukti tersembunyi
 
 export interface PublicKasusSummary {
+  /** Foto kecil untuk kartu daftar (URL bertanda tangan); hanya diisi oleh daftar kasus publik. */
+  thumbnailUrl?: string | null;
   id: string;
   damageType: DamageType;
   lat: number;
@@ -308,4 +310,5 @@ export interface MyLaporanItem {
   wasMerged: boolean;
   possibleDuplicateOf: string | null;
   evidenceCount: number;
+  thumbnailUrl?: string | null;
 }

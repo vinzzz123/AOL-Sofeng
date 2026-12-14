@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SERVICE_AREA_BOUNDS } from '@/config/constants';
 import { isInsideServiceArea, serviceAreaCenter } from '@/lib/geo';
-import { mediaKind, validateCount, validateMedia } from '@/lib/media';
+import { filesToUpload, mediaKind, validateCount, validateMedia } from '@/lib/media';
 import { reportSchema } from '@/lib/report-schema';
 import { uploadEvidence } from '@/lib/upload';
 
@@ -79,5 +79,26 @@ describe('uploadEvidence', () => {
     const r2 = await uploadEvidence(blob, verifyFails);
     expect(r2.ok).toBe(false);
     if (!r2.ok) expect(r2.error.code).toBe('INVALID_MEDIA');
+  });
+});
+
+describe('gambar dari video', () => {
+  const video = new File(['v'], 'lubang.mp4', { type: 'video/mp4' });
+  const photo = new File(['p'], 'foto.jpg', { type: 'image/jpeg' });
+  const frame = new Blob(['f'], { type: 'image/jpeg' });
+
+  it('menambahkan gambar video sebagai foto setelah berkas pilihan warga', () => {
+    const out = filesToUpload([{ file: video, frame }]);
+    expect(out.map((u) => [u.file.name, u.file.type, u.optional])).toEqual([
+      ['lubang.mp4', 'video/mp4', false],
+      ['lubang-gambar.jpg', 'image/jpeg', true],
+    ]);
+  });
+  it('tidak melewati batas 3 berkas', () => {
+    expect(filesToUpload([{ file: video, frame }, { file: photo }, { file: photo }])).toHaveLength(3);
+    expect(filesToUpload([{ file: video, frame }, { file: video, frame }])).toHaveLength(3);
+  });
+  it('tanpa gambar (video tidak bisa dibaca) hanya mengirim berkas asli', () => {
+    expect(filesToUpload([{ file: video, frame: null }, { file: photo }])).toHaveLength(2);
   });
 });

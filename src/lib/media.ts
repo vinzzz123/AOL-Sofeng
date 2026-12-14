@@ -28,6 +28,24 @@ export function validateCount(existing: number, adding: number): string | null {
   return existing + adding > UPLOAD_LIMITS.maxFiles ? `Maksimal ${UPLOAD_LIMITS.maxFiles} berkas per laporan.` : null;
 }
 
+export interface UploadFile {
+  file: File;
+  /** Gambar dari video hanya pelengkap: bila gagal diunggah, laporan tetap dikirim. */
+  optional: boolean;
+}
+
+/**
+ * Daftar berkas yang diunggah: pilihan warga, lalu satu gambar dari tiap video selama masih ada slot
+ * (maks UPLOAD_LIMITS.maxFiles). AI hanya membaca foto, jadi tanpa gambar ini isi video tidak dinilai.
+ */
+export function filesToUpload(items: { file: File; frame?: Blob | null }[]): UploadFile[] {
+  const frames = items.flatMap(({ file, frame }) =>
+    frame ? [{ file: new File([frame], `${file.name.replace(/\.[^.]+$/, '')}-gambar.jpg`, { type: 'image/jpeg' }), optional: true }] : [],
+  );
+  const chosen = items.map(({ file }) => ({ file, optional: false }));
+  return [...chosen, ...frames.slice(0, Math.max(0, UPLOAD_LIMITS.maxFiles - chosen.length))];
+}
+
 /** Membaca durasi video dan mengambil satu frame (JPEG) untuk pratinjau; frame ini juga calon masukan AI. Hanya di browser. */
 export function readVideoMeta(file: Blob): Promise<{ durationSeconds: number; frame: Blob | null }> {
   return new Promise((resolve, reject) => {

@@ -1,4 +1,7 @@
 // [K05] Koreksi Kasus - lihat docs/peta-desain-koordinator.md
+import { DuplicateActions } from '@/components/staff/duplicate-actions';
+import { isActiveStatus } from '@/domain/status';
+import { EvidenceMedia } from '@/components/staff/evidence-media';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CorrectionForm } from '@/components/staff/correction-form';
@@ -36,10 +39,12 @@ export default async function KoreksiKasusPage({ params }: { params: Promise<{ i
             <StatusBadge status={k.status} />
             <PriorityBadge priority={k.priorityLabel} />
             {k.priorityManual && <Badge tone="info">Prioritas manual</Badge>}
-            {k.possibleDuplicateOf && <Badge tone="progress">Kemungkinan duplikat dari {k.possibleDuplicateOf}</Badge>}
+            {k.possibleDuplicateOf && isActiveStatus(k.status) && <Badge tone="progress">Kemungkinan duplikat dari {k.possibleDuplicateOf}</Badge>}
             {k.gpsFlagged && <Badge tone="danger">GPS petugas jauh dari lokasi</Badge>}
           </div>
         </div>
+
+        {k.possibleDuplicateOf && isActiveStatus(k.status) && <DuplicateActions kasusId={k.kasusId} targetId={k.possibleDuplicateOf} />}
 
         <div className="grid items-start gap-4 md:grid-cols-[1fr_380px] md:gap-5">
           <div className="flex flex-col gap-4">
@@ -72,7 +77,8 @@ export default async function KoreksiKasusPage({ params }: { params: Promise<{ i
               <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
                 {k.evidence.map((e) => (
                   <li key={e.id} className="flex flex-col gap-1.5">
-                    <div className="flex h-24 items-center justify-center rounded-xl bg-[#dce8e1] px-2 text-center text-sm text-muted">{e.hidden ? `${e.label} (disembunyikan)` : e.label}</div>
+                    <EvidenceMedia item={e} />
+                    <p className="text-[13px] text-muted">{e.hidden ? `${e.label} (disembunyikan dari publik)` : e.label}</p>
                     <EvidenceToggle kasusId={k.kasusId} evidenceId={e.id} label={e.label} hidden={e.hidden} />
                   </li>
                 ))}

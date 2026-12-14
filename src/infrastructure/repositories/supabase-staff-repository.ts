@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { UPLOAD_LIMITS } from '@/config/constants';
 import type { KasusStatus, StaffRole } from '@/domain/types';
 import { mapKasusRow } from './supabase-kasus-repository';
 import {
@@ -94,6 +95,22 @@ function photoParams(photo: StaffPhoto | null) {
 
 export class SupabaseStaffRepository implements StaffWorkflowRepository {
   constructor(private readonly adminClient: SupabaseClient) {}
+
+  /** URL bukti untuk layar staf. Berkas yang tidak ada di storage tidak masuk ke peta hasil. */
+  async signEvidenceUrls(paths: string[]): Promise<Map<string, string>> {
+    const urls = new Map<string, string>();
+    if (paths.length === 0) return urls;
+    const { data, error } = await this.adminClient.storage.from(UPLOAD_LIMITS.mediaBucket).createSignedUrls(paths, 3600);
+    if (error) {
+      // Halaman kasus tetap harus bisa dibuka walau storage sedang bermasalah.
+      console.error('[staff-evidence]', error.message);
+      return urls;
+    }
+    for (const item of data ?? []) {
+      if (item.path && item.signedUrl && !item.error) urls.set(item.path, item.signedUrl);
+    }
+    return urls;
+  }
 
   async getRecord(kasusId: string): Promise<StaffKasusRecord | null> {
     const { data, error } = await this.adminClient.from('kasus').select(RECORD_SELECT).eq('id', kasusId).maybeSingle();

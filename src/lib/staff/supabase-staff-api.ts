@@ -1,6 +1,6 @@
 import { after } from 'next/server';
 import { maskPhoneNumber } from '@/application/auth';
-import { overridePriorityUseCase, splitLaporanUseCase, type CorrectionDeps } from '@/application/coordinator-corrections';
+import { confirmDuplicateMergeUseCase, dismissDuplicateUseCase, overridePriorityUseCase, splitLaporanUseCase, type CorrectionDeps } from '@/application/coordinator-corrections';
 import { isAppError } from '@/application/errors';
 import {
   assignTaskUseCase,
@@ -15,11 +15,11 @@ import {
   type StaffWorkflowDeps,
 } from '@/application/staff-workflow';
 import { isValidDateKey, jakartaDate, jakartaParts } from '@/domain/schedule';
-import type { AiCorrectionKind, KasusStatus, MediaStage, PriorityLabel, User } from '@/domain/types';
+import type { AiCorrectionKind, Bukti, KasusStatus, MediaStage, PriorityLabel, User } from '@/domain/types';
 import { createServerDeps } from '@/app/api/_lib/http';
 import type { StaffKasusRecord } from '@/infrastructure/repositories/staff-contracts';
 import { SupabaseStaffRepository } from '@/infrastructure/repositories/supabase-staff-repository';
-import type { ActionResult, CaseHistoryItem, QueueItem, StaffActor, StaffApi, StaffTask, TaskKind } from './types';
+import type { ActionResult, CaseEvidence, CaseHistoryItem, QueueItem, StaffActor, StaffApi, StaffTask, TaskKind } from './types';
 
 /** Batas kasus aktif yang dibaca sekaligus; cukup untuk satu RW, dan antrean tetap satu kueri. */
 const OPEN_CASES_LIMIT = 500;
@@ -113,6 +113,19 @@ function toQueueItem(record: StaffKasusRecord): QueueItem {
   };
 }
 
+/** Staf melihat semua bukti, termasuk yang disembunyikan dari publik. */
+async function toEvidence(staff: SupabaseStaffRepository, bukti: Bukti[]): Promise<CaseEvidence[]> {
+  const media = bukti.filter((b) => b.mediaKind === 'photo' || b.mediaKind === 'video');
+  const urls = await staff.signEvidenceUrls(media.map((b) => b.storagePath));
+  const counters = new Map<string, number>();
+  return media.map((b) => {
+    const name = b.mediaKind === 'video' ? 'Video' : STAGE_LABEL[b.stage];
+    const n = (counters.get(name) ?? 0) + 1;
+    counters.set(name, n);
+    return { id: b.id, label: `${name} ${n}`, hidden: b.hiddenByBoss, mediaKind: b.mediaKind, url: urls.get(b.storagePath) ?? null };
+  });
+}
+
 const byPriority = (a: QueueItem, b: QueueItem) => PRIORITY_ORDER.indexOf(a.priorityLabel) - PRIORITY_ORDER.indexOf(b.priorityLabel) || b.priorityScore - a.priorityScore;
 const isKoordinator = (actor: StaffActor) => actor.role === 'koordinator';
 const statusText = (from: KasusStatus | null, to: KasusStatus) => (from ? `Mengubah status ${from} ke ${to}` : `Status awal ${to}`);
@@ -130,8 +143,10 @@ export function createSupabaseStaffApi(): StaffApi {
     },
 
     async getTask(actor, kasusId, kind) {
-      const record = await deps().staff.getRecord(kasusId);
-      return record && taskKindFor(record, actor.id) === kind ? toTask(record, kind) : null;
+      const d = deps();
+      const record = await d.staff.getRecord(kasusId);
+      if (!record || taskKindFor(record, actor.id) !== kind) return null;
+      return { ...toTask(record, kind), evidence: await toEvidence(d.staff, await d.repo.listBuktiByKasusId(kasusId, true)) };
     },
 
     submitVerification: (actor, input) =>
@@ -167,7 +182,6 @@ export function createSupabaseStaffApi(): StaffApi {
         d.staff.listActiveStaff(),
       ]);
       const names = new Map(staffList.map((s) => [s.id, s.displayName]));
-      const counters = new Map<MediaStage, number>();
       const history: CaseHistoryItem[] = [
         ...events.map((e) =>
           e.kasusId !== kasusId
@@ -187,13 +201,7 @@ export function createSupabaseStaffApi(): StaffApi {
         lat: record.kasus.lat,
         lng: record.kasus.lng,
         laporan: laporan.map((l) => ({ id: l.id, reporterName: l.reporterName, phoneMasked: l.reporterPhone ? maskPhoneNumber(l.reporterPhone) : '-', description: l.description, createdAt: l.createdAt })),
-        evidence: bukti
-          .filter((b) => b.mediaKind === 'photo' || b.mediaKind === 'video')
-          .map((b) => {
-            const n = (counters.get(b.stage) ?? 0) + 1;
-            counters.set(b.stage, n);
-            return { id: b.id, label: `${b.mediaKind === 'video' ? 'Video' : STAGE_LABEL[b.stage]} ${n}`, hidden: b.hiddenByBoss };
-          }),
+        evidence: await toEvidence(d.staff, bukti),
         history,
       };
     },
@@ -242,6 +250,14 @@ export function createSupabaseStaffApi(): StaffApi {
         const result = await splitLaporanUseCase({ ...input, actor: asUser(actor) }, deps().corrections);
         return { newKasusId: result.newKasusId };
       }),
+
+    mergeDuplicate: (actor, input) =>
+      run(async () => {
+        const result = await confirmDuplicateMergeUseCase({ ...input, actor: asUser(actor) }, deps().corrections);
+        return { targetKasusId: result.targetKasusId };
+      }),
+
+    dismissDuplicate: (actor, input) => runVoid(() => dismissDuplicateUseCase({ ...input, actor: asUser(actor) }, deps().corrections)),
 
     setEvidenceHidden: (actor, input) => runVoid(() => setEvidenceHiddenUseCase({ ...input, actor: asRef(actor) }, deps().workflow)),
   };

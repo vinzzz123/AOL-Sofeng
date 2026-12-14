@@ -1,5 +1,5 @@
 import { evaluateWorkerArrivalDistance } from '@/domain/geo';
-import { canOverrideStatus, canTransition } from '@/domain/status';
+import { canOverrideStatus, isActiveStatus, canTransition } from '@/domain/status';
 import type { KasusStatus, PriorityLabel, PublicKasusSummary } from '@/domain/types';
 import { DEV_KASUS } from '@/lib/dev-fixtures';
 import { WORKERS, jakartaParts, validateSlot, type Slot } from '@/lib/staff/schedule';
@@ -42,9 +42,9 @@ export function seedStore(now: Date = new Date()): StoreState {
       flagged: false,
       assessment: null,
       priorityManual: false,
-      possibleDuplicateOf: null,
+      possibleDuplicateOf: summary.id === 'KS-0021' ? 'KS-0012' : null,
       laporan: Array.from({ length: summary.distinctReporters }, (_, i) => ({ id: `LP-${summary.id.slice(3)}${i}`, reporterName: names[i % names.length] ?? 'Warga', phoneMasked: `08${i}2 •••• ${7890 + i}`, description: i === 0 ? (summary.priorityReason ?? 'Kerusakan dilaporkan warga.') : 'Kondisi makin memburuk.', createdAt: summary.createdAt })),
-      evidence: [{ id: `${summary.id}-f1`, label: 'foto1.jpg', hidden: false }, { id: `${summary.id}-f2`, label: 'foto2.jpg', hidden: false }],
+      evidence: [{ id: `${summary.id}-f1`, label: 'foto1.jpg', hidden: false, mediaKind: 'photo', url: null }, { id: `${summary.id}-f2`, label: 'foto2.jpg', hidden: false, mediaKind: 'photo', url: null }],
       history: [],
     });
   }
@@ -339,6 +339,38 @@ export const mockStaffApi: StaffApi = {
     store().records.set(newId, { ...r, summary: { ...r.summary, id: newId, status: 'DILAPORKAN', distinctReporters: 1, createdAt: lap.createdAt }, assignments: [], schedule: null, assessment: null, flagged: false, possibleDuplicateOf: null, laporan: [lap], evidence: [], history: [] });
     log(r, actor, `Memisahkan ${lap.id} menjadi ${newId}`, input.reason);
     return { ok: true, data: { newKasusId: newId } };
+  },
+
+  async mergeDuplicate(actor, input) {
+    if (!isCoordinator(actor)) return forbidden;
+    const r = store().records.get(input.kasusId);
+    if (!r) return { ok: false, error: 'Kasus tidak ditemukan' };
+    const bad = needReason(input.reason);
+    if (bad) return bad;
+    const target = r.possibleDuplicateOf ? store().records.get(r.possibleDuplicateOf) : undefined;
+    if (!target) return { ok: false, error: 'Pilih kasus tujuan penggabungan' };
+    if (!isActiveStatus(r.summary.status) || !isActiveStatus(target.summary.status)) return { ok: false, error: 'Kasus yang sudah selesai atau ditolak tidak bisa digabung' };
+    target.laporan = [...target.laporan, ...r.laporan];
+    target.evidence = [...target.evidence, ...r.evidence];
+    target.summary.distinctReporters += r.laporan.length;
+    log(target, actor, `Menggabungkan ${input.kasusId} ke kasus ini`, input.reason);
+    r.laporan = [];
+    r.evidence = [];
+    r.summary.status = 'DITOLAK';
+    log(r, actor, `Menggabungkan kasus ke ${target.summary.id}`, input.reason);
+    return { ok: true, data: { targetKasusId: target.summary.id } };
+  },
+
+  async dismissDuplicate(actor, input) {
+    if (!isCoordinator(actor)) return forbidden;
+    const r = store().records.get(input.kasusId);
+    if (!r) return { ok: false, error: 'Kasus tidak ditemukan' };
+    const bad = needReason(input.reason);
+    if (bad) return bad;
+    if (!r.possibleDuplicateOf) return { ok: false, error: 'Kasus ini tidak ditandai kemungkinan duplikat' };
+    r.possibleDuplicateOf = null;
+    log(r, actor, 'Menandai bukan duplikat', input.reason);
+    return { ok: true, data: undefined };
   },
 
   async setEvidenceHidden(actor, input) {

@@ -28,8 +28,13 @@ function MyLaporanCard({ item }: { item: MyLaporanItem }) {
             <PriorityBadge priority={item.priorityLabel} />
           </div>
         </div>
-        <div aria-hidden className="flex size-[72px] shrink-0 items-center justify-center self-start rounded-xl bg-[#dce8e1] text-brand md:size-24">
-          <Camera className="size-7" />
+        <div className="flex size-[72px] shrink-0 items-center justify-center self-start overflow-hidden rounded-xl bg-[#dce8e1] text-brand md:size-24">
+          {item.thumbnailUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- URL storage bertanda tangan, sama seperti kartu kasus
+            <img src={item.thumbnailUrl} alt={`Foto laporan ${item.laporanId}`} className="size-full object-cover" />
+          ) : (
+            <Camera aria-hidden className="size-7" />
+          )}
         </div>
       </Card>
     </Link>

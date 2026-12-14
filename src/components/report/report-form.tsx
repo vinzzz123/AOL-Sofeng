@@ -15,6 +15,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { UPLOAD_LIMITS } from '@/config/constants';
 import { postJson } from '@/lib/api-client';
+import { filesToUpload } from '@/lib/media';
 import { reportSchema, type ReportInput, type ReportValues } from '@/lib/report-schema';
 import { uploadEvidence } from '@/lib/upload';
 import { cn } from '@/lib/utils';
@@ -72,12 +73,14 @@ export function ReportForm({ demo = false }: { demo?: boolean }) {
     }
 
     const tokens: string[] = [];
-    for (const [index, item] of items.entries()) {
-      setProgress(`Mengunggah berkas ${index + 1} dari ${items.length}…`);
-      const result = await uploadEvidence(item.file);
+    const uploads = filesToUpload(items);
+    for (const [index, { file, optional }] of uploads.entries()) {
+      setProgress(`Mengunggah berkas ${index + 1} dari ${uploads.length}…`);
+      const result = await uploadEvidence(file);
       if (!result.ok) {
+        if (optional) continue;
         setProgress(null);
-        setFormError(`${item.file.name}: ${result.error.message}`);
+        setFormError(`${file.name}: ${result.error.message}`);
         return;
       }
       tokens.push(result.data);

@@ -1,5 +1,5 @@
 import type { DamageType } from '@/config/constants';
-import type { KasusStatus, PriorityLabel, SeverityLevel, StaffRole } from '@/domain/types';
+import type { KasusStatus, MediaKind, PriorityLabel, SeverityLevel, StaffRole } from '@/domain/types';
 
 export type TaskKind = 'verifikasi' | 'penilaian' | 'perbaikan';
 
@@ -21,6 +21,8 @@ export interface StaffTask {
   scheduledStart: string | null;
   scheduledEnd: string | null;
   crewSize: 1 | 2 | null;
+  /** Hanya diisi oleh getTask (halaman detail tugas), bukan oleh daftar tugas. */
+  evidence?: CaseEvidence[];
 }
 
 export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
@@ -91,6 +93,9 @@ export interface CaseEvidence {
   id: string;
   label: string;
   hidden: boolean;
+  mediaKind: MediaKind;
+  /** URL bertanda tangan berumur pendek; null bila berkasnya tidak ada di storage. */
+  url: string | null;
 }
 
 export interface CaseHistoryItem {
@@ -143,5 +148,8 @@ export interface StaffApi {
   overridePriority(actor: StaffActor, input: { kasusId: string; label: PriorityLabel; reason: string }): Promise<ActionResult>;
   changeStatus(actor: StaffActor, input: { kasusId: string; to: KasusStatus; reason: string }): Promise<ActionResult>;
   splitLaporan(actor: StaffActor, input: { kasusId: string; laporanId: string; reason: string }): Promise<ActionResult<{ newKasusId: string }>>;
+  /** Gabungkan kasus ini ke kasus yang ditandai AI; semua laporannya pindah ke sana. */
+  mergeDuplicate(actor: StaffActor, input: { kasusId: string; reason: string }): Promise<ActionResult<{ targetKasusId: string }>>;
+  dismissDuplicate(actor: StaffActor, input: { kasusId: string; reason: string }): Promise<ActionResult>;
   setEvidenceHidden(actor: StaffActor, input: { kasusId: string; evidenceId: string; hidden: boolean }): Promise<ActionResult>;
 }

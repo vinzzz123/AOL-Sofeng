@@ -489,7 +489,7 @@ export class SupabaseKasusRepository implements KasusRepository, AiRunRepository
     }
 
     const total = count ?? 0;
-    const items = ((data as Record<string, unknown>[] | null) ?? []).map(mapPublicKasusSummary);
+    const items = await this.withThumbnails(((data as Record<string, unknown>[] | null) ?? []).map(mapPublicKasusSummary));
     return {
       items,
       total,
@@ -497,6 +497,49 @@ export class SupabaseKasusRepository implements KasusRepository, AiRunRepository
       pageSize,
       totalPages: Math.max(1, Math.ceil(total / pageSize)),
     };
+  }
+
+  /**
+   * Foto kecil untuk kartu daftar: foto publik pertama tiap kasus (foto laporan didahulukan).
+   * Dibaca dari view publik sehingga foto yang disembunyikan koordinator tidak ikut. Gagal di sini
+   * hanya membuat kartu tampil tanpa foto, daftar kasus tetap dikirim.
+   */
+  private async withThumbnails(items: PublicKasusSummary[]): Promise<PublicKasusSummary[]> {
+    if (items.length === 0) return items;
+    try {
+      const { data, error } = await this.adminClient
+        .from('public_bukti_summary')
+        .select('kasus_id, stage, storage_path')
+        .in('kasus_id', items.map((k) => k.id))
+        .eq('media_kind', 'photo')
+        .order('created_at', { ascending: true });
+      if (error) throw new Error(error.message);
+
+      const pathByKasus = new Map<string, string>();
+      const rows = (data as Record<string, unknown>[] | null) ?? [];
+      for (const row of [...rows.filter((x) => x.stage === 'laporan'), ...rows.filter((x) => x.stage !== 'laporan')]) {
+        const id = row.kasus_id as string;
+        if (!pathByKasus.has(id)) pathByKasus.set(id, row.storage_path as string);
+      }
+      if (pathByKasus.size === 0) return items;
+
+      const urlByPath = await this.signPhotoPaths([...pathByKasus.values()]);
+      return items.map((k) => ({ ...k, thumbnailUrl: urlByPath.get(pathByKasus.get(k.id) ?? '') ?? null }));
+    } catch (err) {
+      console.warn('[thumbnail]', err instanceof Error ? err.message : err);
+      return items;
+    }
+  }
+
+  /** URL sementara untuk foto kartu. Kalau gagal, kartu tetap tampil tanpa foto. */
+  private async signPhotoPaths(paths: string[]): Promise<Map<string, string>> {
+    if (paths.length === 0) return new Map();
+    const { data, error } = await this.adminClient.storage.from(UPLOAD_LIMITS.mediaBucket).createSignedUrls(paths, 3600);
+    if (error) {
+      console.warn('[thumbnail]', error.message);
+      return new Map();
+    }
+    return new Map((data ?? []).flatMap((s) => (s.path && s.signedUrl && !s.error ? [[s.path, s.signedUrl] as const] : [])));
   }
 
   async getPublicKasusDetail(kasusId: string): Promise<PublicKasusDetail | null> {
@@ -682,8 +725,9 @@ export class SupabaseKasusRepository implements KasusRepository, AiRunRepository
         .in('id', kasusIds),
       this.adminClient
         .from('bukti')
-        .select('laporan_id')
-        .in('laporan_id', laporanIds),
+        .select('laporan_id, media_kind, storage_path, hidden_by_boss')
+        .in('laporan_id', laporanIds)
+        .order('created_at', { ascending: true }),
     ]);
 
     if (kasusRes.error) {
@@ -699,12 +743,18 @@ export class SupabaseKasusRepository implements KasusRepository, AiRunRepository
     }
 
     const buktiCountByLaporan = new Map<string, number>();
+    const photoByLaporan = new Map<string, string>();
     for (const b of (buktiRes.data as Record<string, unknown>[] | null) ?? []) {
       const lid = b.laporan_id as string | null;
       if (lid) {
         buktiCountByLaporan.set(lid, (buktiCountByLaporan.get(lid) ?? 0) + 1);
+        if (b.media_kind === 'photo' && !b.hidden_by_boss && !photoByLaporan.has(lid)) {
+          photoByLaporan.set(lid, b.storage_path as string);
+        }
       }
     }
+
+    const urlByPath = await this.signPhotoPaths([...photoByLaporan.values()]);
 
     return rows.map((row) => {
       const kasusData = kasusById.get(row.kasus_id as string);
@@ -722,6 +772,7 @@ export class SupabaseKasusRepository implements KasusRepository, AiRunRepository
         wasMerged: row.merged_from_kasus_id !== null,
         possibleDuplicateOf: (kasusData?.possible_duplicate_of as string | null | undefined) ?? null,
         evidenceCount: buktiCountByLaporan.get(row.id as string) ?? 0,
+        thumbnailUrl: urlByPath.get(photoByLaporan.get(row.id as string) ?? '') ?? null,
       };
     });
   }

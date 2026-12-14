@@ -146,3 +146,20 @@ describe('koordinator', () => {
     expect((await mockStaffApi.getCoordinatorKasus(koordinator, 'KS-0012'))?.evidence[0]?.hidden).toBe(true);
   });
 });
+
+describe('keputusan kemungkinan duplikat (FR-44)', () => {
+  const boss = { id: 'koor-dup', role: 'koordinator' as const, displayName: 'Koordinator' };
+
+  it('menolak tanpa alasan, lalu menggabungkan kasus ke tujuannya', async () => {
+    expect((await mockStaffApi.mergeDuplicate(boss, { kasusId: 'KS-0021', reason: '' })).ok).toBe(false);
+    const before = await mockStaffApi.getCoordinatorKasus(boss, 'KS-0012');
+    const jumlah = before!.laporan.length;
+    const result = await mockStaffApi.mergeDuplicate(boss, { kasusId: 'KS-0021', reason: 'Lubang yang sama' });
+    expect(result).toEqual({ ok: true, data: { targetKasusId: 'KS-0012' } });
+    expect((await mockStaffApi.getCoordinatorKasus(boss, 'KS-0012'))!.laporan.length).toBeGreaterThan(jumlah);
+    expect((await mockStaffApi.getCoordinatorKasus(boss, 'KS-0021'))!.status).toBe('DITOLAK');
+  });
+  it('bukan duplikat hanya berlaku untuk kasus yang ditandai', async () => {
+    expect((await mockStaffApi.dismissDuplicate(boss, { kasusId: 'KS-0012', reason: 'Beda lokasi' })).ok).toBe(false);
+  });
+});

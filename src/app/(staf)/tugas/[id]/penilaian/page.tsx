@@ -1,4 +1,5 @@
 // [P04] Penilaian - lihat docs/peta-desain-petugas.md
+import { TaskEvidence } from '@/components/staff/evidence-media';
 import { PetugasShell } from '@/components/staff/petugas-shell';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -19,6 +20,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <PetugasShell displayName={actor.displayName}>
     <main className="mx-auto max-w-[720px] px-4 pb-24 pt-2 md:px-8 md:pb-12 md:pt-6">
       <TaskHeader task={task} title="Penilaian" />
+      <TaskEvidence items={task.evidence ?? []} />
       <AssessmentForm kasusId={task.kasusId} />
     </main>
     </PetugasShell>

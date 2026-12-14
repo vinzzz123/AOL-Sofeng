@@ -11,6 +11,8 @@ export interface MediaItem {
   kind: MediaKind;
   /** Foto: berkasnya sendiri. Video: satu frame JPEG hasil ambil gambar di browser. */
   previewUrl: string | null;
+  /** Hanya untuk video: gambar yang ikut diunggah sebagai foto bila masih ada slot. */
+  frame: Blob | null;
 }
 
 interface Props {
@@ -46,11 +48,13 @@ export function MediaPicker({ items, onChange, error, disabled }: Props) {
       const kind = mediaKind(file.type);
       let duration: number | null = null;
       let previewUrl: string | null = null;
+      let frame: Blob | null = null;
       if (kind === 'video') {
         try {
           const meta = await readVideoMeta(file);
           duration = meta.durationSeconds;
-          previewUrl = meta.frame ? URL.createObjectURL(meta.frame) : null;
+          frame = meta.frame;
+          previewUrl = frame ? URL.createObjectURL(frame) : null;
         } catch {
           return setMessage(`${file.name}: video tidak dapat dibaca.`);
         }
@@ -61,7 +65,7 @@ export function MediaPicker({ items, onChange, error, disabled }: Props) {
         return setMessage(`${file.name}: ${problem ?? 'format tidak didukung.'}`);
       }
       if (kind === 'photo') previewUrl = URL.createObjectURL(file);
-      next.push({ id: `${file.name}-${file.size}-${file.lastModified}`, file, kind, previewUrl });
+      next.push({ id: `${file.name}-${file.size}-${file.lastModified}`, file, kind, previewUrl, frame });
     }
     onChange([...items, ...next]);
   }

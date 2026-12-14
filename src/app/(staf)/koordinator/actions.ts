@@ -73,3 +73,17 @@ export async function hideEvidenceAction(args: { kasusId: string; evidenceId: st
   if (result.ok) done();
   return result;
 }
+
+export async function mergeDuplicateAction(args: { kasusId: string; reason: string }): Promise<ActionResult<{ targetKasusId: string }>> {
+  const actor = await requireStaff(['koordinator']);
+  const result = await getStaffApi().mergeDuplicate(actor, { kasusId: String(args.kasusId), reason: String(args.reason) });
+  if (result.ok) done();
+  return result;
+}
+
+export async function dismissDuplicateAction(args: { kasusId: string; reason: string }): Promise<ActionResult> {
+  const actor = await requireStaff(['koordinator']);
+  const result = await getStaffApi().dismissDuplicate(actor, { kasusId: String(args.kasusId), reason: String(args.reason) });
+  if (result.ok) done();
+  return result;
+}

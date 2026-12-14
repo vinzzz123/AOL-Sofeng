@@ -7,8 +7,8 @@ import { DAMAGE_TYPE_LABELS } from '@/config/constants';
 import type { PublicKasusSummary } from '@/domain/types';
 import { formatRelativeId } from '@/lib/labels';
 
-/** thumbnailUrl belum ada di GET /api/kasus; kolom ini diminta ke backend. Tanpa itu, kotak foto tampil kosong. */
-export type KasusCardData = PublicKasusSummary & { thumbnailUrl?: string | null };
+/** Tanpa thumbnailUrl (belum ada foto publik, misalnya hanya video), kotak foto menampilkan ikon kamera. */
+export type KasusCardData = PublicKasusSummary;
 
 export function KasusCard({ kasus }: { kasus: KasusCardData }) {
   return (

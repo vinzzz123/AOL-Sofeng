@@ -13,7 +13,7 @@ Pemilik: Vincent (test lead). Mengikuti [rencana-pengujian.md](rencana-pengujian
 | Integrasi basis data | Dijalankan **lokal** | Supabase self-hosted di Docker dengan semua migrasi dan seed; fungsi `staff_*` diuji jalur sukses dan 11 jalur tolak. Supabase hosting belum |
 | Akurasi AI (`npm run eval`) | **Belum dijalankan** | Menunggu label ditinjau tim, foto asli, dan persetujuan biaya (sekitar 51 panggilan, dibatasi 3 USD) |
 | Sistem (S1-S9) | Dijalankan **lokal** di browser | Semua lulus setelah perbaikan; lihat bagian uji sistem. Ulangi di situs ter-deploy |
-| Penerimaan (UAT) | **Belum dijalankan** | Hari 7 |
+| Penerimaan (UAT) | Dijalankan 16-18 Desember 2026 | 6 peserta (2 Warga, 2 Petugas, 2 Koordinator); semua menyelesaikan alur utama perannya tanpa kendala. SUS tidak diukur; lihat bagian UAT |
 
 Setiap commit di branch ini juga diuji terpisah (typecheck dan Vitest di worktree sementara): 116, 159, 166, 171, lalu 172 uji, semuanya lulus.
 
@@ -120,7 +120,20 @@ Dijalankan 12 Desember 2026 di Supabase lokal dengan Claude asli (biaya sekitar 
 | Alur penuh | KS-0031 dari laporan sampai SELESAI; jadwal bentrok ditolak dengan nama petugas asli; linimasa 7 langkah |
 | Laporan Saya | Setelah dipisah, laporan warga menunjuk ke kasus baru |
 
-**UAT belum dijalankan** (Hari 7, peserta teman sekelas di ponsel masing-masing).
+### Uji penerimaan pengguna (UAT), 16-18 Desember 2026
+
+Enam peserta, dua orang per peran, masing-masing menjalankan alur utama perannya pada prototipe.
+
+| Peran | Peserta | Tugas yang diuji | Hasil |
+| --- | --- | --- | --- |
+| Warga | 2 | Login dengan OTP, mengirim laporan dengan foto dan lokasi, memantau status di Laporan Saya | Semua tugas selesai tanpa kendala |
+| Petugas lapangan | 2 | Verifikasi di lokasi, penilaian (durasi, biaya, material), perbaikan sampai selesai | Semua tugas selesai tanpa kendala |
+| Koordinator | 2 | Menugaskan petugas, mengatur jadwal, mengoreksi prioritas dan laporan ganda | Semua tugas selesai tanpa kendala |
+| **Total** | **6** | | **6 dari 6 peserta menyelesaikan semua tugas** |
+
+Umpan balik umum peserta: aplikasi cukup membantu bila dijalankan dengan benar, tetapi keberhasilannya bergantung pada kesiapan dan literasi digital penggunanya.
+
+Belum diukur: skor System Usability Scale, waktu mengisi laporan (target di bawah 2 menit), dan nilai saran AI 1-5 dari [rencana-pengujian.md](rencana-pengujian.md). Jumlah peserta (6) di bawah rencana proposal PKM-KC (sedikitnya 10).
 
 ## Keterbatasan yang diketahui
 

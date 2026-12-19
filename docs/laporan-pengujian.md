@@ -155,9 +155,9 @@ Belum diukur: skor System Usability Scale, waktu mengisi laporan (target di bawa
 
 ## Keterbatasan yang diketahui
 
-- Fungsi SQL (`staff_*`, `sum_ai_cost_since`, `ai_corrections`, PostGIS) sudah diuji di Supabase lokal, belum di proyek Supabase hosting.
+- Fungsi SQL (`staff_*`, `sum_ai_cost_since`, `ai_corrections`, PostGIS) diuji di Supabase lokal (12 Desember 2026) dan di proyek Supabase hosting lewat `npm run db:check` (25 dari 25 lulus, 13 dan 18 Desember 2026).
 - Verifikasi dan penilaian ditugaskan ke satu petugas (skema menyimpan satu `assigned_verifier_id` / `assigned_estimator_id`); tim 1-2 petugas hanya untuk perbaikan.
 - Petugas masih bisa menekan Mulai sebelum hari jadwal (keputusan tim 2026-12-12: dibiarkan).
 - Antrean dan daftar tugas membaca paling banyak 500 kasus aktif sekaligus; cukup untuk satu RW.
 - `after()` di Next.js bersifat best-effort: bila fungsi berhenti sebelum AI selesai, kasus tetap memakai skor baseline sampai dihitung ulang (lihat R08 di register risiko).
-- Set akurasi masih memakai label draf; persentasenya baru bermakna setelah label ditinjau tim.
+- Set akurasi baru mencakup 13 dari 40 kasus yang berlabel manusia (satu penilai, tanpa foto); 27 kasus lain masih berlabel draf dan tidak dihitung.

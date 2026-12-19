@@ -3,7 +3,8 @@
 Aplikasi pelaporan, verifikasi lapangan, penilaian teknis, dan pemantauan perbaikan kerusakan fasilitas lingkungan RT/RW.
 
 - **Aplikasi langsung:** https://aol-sofeng.vercel.app/ (Vercel, database Supabase hosting, data contoh sintetis)
-- **Rilis:** `v1.0.0` (lihat tab Releases)
+- **Rilis:** rilis terbaru di tab Releases
+- **Region server:** fungsi Vercel berjalan di Sydney (`syd1`, diatur di `vercel.json`), satu region dengan database Supabase (AWS ap-southeast-2), agar setiap kueri tidak menyeberang ke Amerika Serikat
 - **Mata kuliah:** COMP6100001 Software Engineering, Project AOL
 
 ## Fitur

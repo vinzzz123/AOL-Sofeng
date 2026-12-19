@@ -2,7 +2,7 @@
 
 Pemilik: Vincent (test lead). Mengikuti [rencana-pengujian.md](rencana-pengujian.md). Perbarui laporan ini setiap kali satu tingkat pengujian dijalankan; isi bagian yang masih **belum dijalankan** dengan hasil nyata, jangan dengan perkiraan.
 
-## Ringkasan status (19 Desember 2026, rilis `v1.0.1`)
+## Ringkasan status (19 Desember 2026, rilis `v1.0.2`)
 
 | Tingkat | Status | Hasil |
 | --- | --- | --- |

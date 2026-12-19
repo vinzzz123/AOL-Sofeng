@@ -166,3 +166,13 @@ export const HOTSPOT_CONFIG = {
   topN: 5,
   lookbackDays: 180,
 } as const;
+
+/**
+ * Batas ukuran body JSON di setiap route API. Body terbesar yang sah (laporan dengan
+ * deskripsi 2000 karakter dan token unggahan) jauh di bawah 64 KB; foto dan video tidak
+ * lewat body JSON (diunggah langsung ke Storage). Batas ini menutup serangan kehabisan
+ * memori lewat payload raksasa (mis. GHSA-mrhx-c7xc-m3w5 pada Zod) sebelum parsing.
+ */
+export const API_LIMITS = {
+  maxJsonBodyBytes: 64 * 1024,
+} as const;

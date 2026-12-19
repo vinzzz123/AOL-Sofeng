@@ -2,15 +2,16 @@
 
 Pemilik: Vincent (test lead). Mengikuti [rencana-pengujian.md](rencana-pengujian.md). Perbarui laporan ini setiap kali satu tingkat pengujian dijalankan; isi bagian yang masih **belum dijalankan** dengan hasil nyata, jangan dengan perkiraan.
 
-## Ringkasan status (12 Desember 2026, branch `fix/uji-browser`)
+## Ringkasan status (19 Desember 2026, `main` 0527bea, rilis `v1.0.0`)
 
 | Tingkat | Status | Hasil |
 | --- | --- | --- |
 | Lint | Dijalankan | 0 galat, 0 peringatan |
 | Typecheck | Dijalankan | Lulus |
-| Unit + integrasi (Vitest) | Dijalankan | **202 dari 202 lulus**, 29 file uji (172 di `feat/ai-service`, ditambah 30 uji regresi uji browser) |
-| Build produksi (`next build`) | Dijalankan | Lulus; route baru `POST /api/auth/logout` terdaftar |
-| Integrasi basis data | Dijalankan **lokal** | Supabase self-hosted di Docker dengan semua migrasi dan seed; fungsi `staff_*` diuji jalur sukses dan 11 jalur tolak. Supabase hosting belum |
+| Unit + integrasi (Vitest) | Dijalankan | **222 dari 222 lulus**, 31 file uji. Riwayat: 172 di `feat/ai-service`, 202 setelah 30 uji regresi uji browser (12 Desember), 222 per 19 Desember (antara lain uji pesan OTP dari PR #5 dan uji batas ukuran body JSON dari PR #6) |
+| Build produksi (`next build`) | Dijalankan | Lulus, 34 route (19 Desember, setelah PR #6) |
+| Integrasi basis data | Dijalankan **lokal dan hosting** | Lokal: Supabase self-hosted di Docker dengan semua migrasi dan seed; fungsi `staff_*` diuji jalur sukses dan 11 jalur tolak. Hosting (13 Desember): `npm run db:check` lulus 25 dari 25 pemeriksaan |
+| Deploy | Dijalankan 19 Desember 2026 | https://aol-sofeng.vercel.app/ ; semua halaman yang dicek menjawab 200 dan `/api/kasus` membaca data hosting. S1-S9 lengkap di situs ter-deploy belum diulang |
 | Akurasi AI (`npm run eval`) | **Belum dijalankan** | Menunggu label ditinjau tim, foto asli, dan persetujuan biaya (sekitar 51 panggilan, dibatasi 3 USD) |
 | Sistem (S1-S9) | Dijalankan **lokal** di browser | Semua lulus setelah perbaikan; lihat bagian uji sistem. Ulangi di situs ter-deploy |
 | Penerimaan (UAT) | Dijalankan 16-18 Desember 2026 | 6 peserta (2 Warga, 2 Petugas, 2 Koordinator); semua menyelesaikan alur utama perannya tanpa kendala. SUS tidak diukur; lihat bagian UAT |

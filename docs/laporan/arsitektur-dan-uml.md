@@ -1,6 +1,6 @@
 # Bab Arsitektur dan UML
 
-Bab laporan AOL (LO2) yang ditulis Vincent. Diagram memakai Mermaid, yang tampil langsung di GitHub dan Notion (blok kode `mermaid`). Semua isi mengikuti kode di branch `feat/ai-service`.
+Bab laporan AOL (LO2) yang ditulis Vincent. Diagram memakai Mermaid, yang tampil langsung di GitHub dan Notion (blok kode `mermaid`). Isi awalnya ditulis mengikuti branch `feat/ai-service`; sejak 19 Desember 2026 disesuaikan dengan `main` (rilis `v1.0.0`), termasuk ERD di bagian 10.
 
 ## 1. Gambaran sistem
 
@@ -12,7 +12,7 @@ LaporRW membawa kerusakan fasilitas lingkungan dari laporan warga melalui verifi
 | Data | Supabase: Postgres dengan PostGIS, Auth (OTP nomor HP dan akun staf), Storage, Row-Level Security |
 | Peta | Leaflet + react-leaflet dengan OpenStreetMap |
 | AI | Claude Opus 5.5 lewat SDK resmi TypeScript, hanya dari server |
-| Kualitas | Vitest, GitHub Actions (lint, typecheck, test, build), GitHub Projects |
+| Kualitas | Vitest, GitHub Actions (lint, typecheck, test, build), pull request di GitHub |
 | Deploy | Vercel |
 
 ## 2. Lapisan
@@ -318,7 +318,150 @@ classDiagram
   StructuredLlm <|.. AnthropicStructuredLlm
 ```
 
-## 10. Keputusan arsitektur utama
+## 10. Desain basis data (ERD)
+
+Diturunkan dari migrasi `supabase/migrations/` (12 tabel di skema `public`, Postgres + PostGIS). Hanya kolom kunci dan kolom penting yang ditampilkan; daftar lengkap ada di `20261211000001_initial_schema.sql` dan `20261212000001_ai_corrections_and_cost.sql`. Publik tidak membaca tabel ini langsung, melainkan view `public_*_summary` yang menyembunyikan data pribadi (nama pelapor menjadi "Warga").
+
+```mermaid
+erDiagram
+  USERS ||--o{ LAPORAN : "membuat (reporter_id)"
+  USERS ||--o{ BUKTI : "mengunggah (uploaded_by)"
+  USERS ||--o{ VERIFIKASI : "memverifikasi (petugas_id)"
+  USERS ||--o{ PENILAIAN : "menilai (petugas_id)"
+  USERS ||--o{ JADWAL : "menyetujui (approved_by)"
+  USERS ||--o{ JADWAL_PETUGAS : "ditugaskan"
+  USERS ||--o{ STATUS_EVENTS : "aktor (actor_id)"
+  USERS ||--o{ AI_CORRECTIONS : "mengoreksi (actor_id)"
+  USERS |o--o{ KASUS : "verifikator / penilai"
+  KASUS ||--|{ LAPORAN : "menampung"
+  KASUS ||--o{ BUKTI : "punya"
+  LAPORAN |o--o{ BUKTI : "dilampiri"
+  KASUS ||--o| VERIFIKASI : "diverifikasi sekali"
+  KASUS ||--o| PENILAIAN : "dinilai sekali"
+  KASUS ||--o| JADWAL : "dijadwalkan sekali"
+  JADWAL ||--|{ JADWAL_PETUGAS : "tim"
+  KASUS ||--o{ STATUS_EVENTS : "riwayat"
+  KASUS |o--o{ AI_RUNS : "dianalisis"
+  LAPORAN |o--o{ AI_RUNS : "dianalisis"
+  KASUS ||--o{ AI_CORRECTIONS : "dikoreksi"
+  KASUS |o--o{ KASUS : "kemungkinan duplikat dari"
+
+  USERS {
+    uuid id PK "FK ke auth.users"
+    text phone UK
+    text email UK
+    text display_name
+    text role "warga | petugas | koordinator"
+    timestamptz consent_accepted_at
+    boolean is_active
+  }
+  KASUS {
+    text id PK "KS-0001"
+    text damage_type
+    geography location "PostGIS Point 4326"
+    text status "8 status, DILAPORKAN..SELESAI"
+    int priority_score "0-100"
+    text priority_label "P1-P4"
+    text priority_source "ai | baseline | manual"
+    boolean priority_locked_manual
+    int distinct_reporters
+    text possible_duplicate_of FK
+    text duplicate_flag
+    uuid assigned_verifier_id FK
+    uuid assigned_estimator_id FK
+  }
+  LAPORAN {
+    text id PK
+    text kasus_id FK
+    uuid reporter_id FK
+    text damage_type
+    text description
+    float ai_similarity_score
+    text merged_from_kasus_id FK
+  }
+  BUKTI {
+    uuid id PK
+    text kasus_id FK
+    text laporan_id FK
+    text stage "laporan | verifikasi | selesai"
+    text media_kind "photo | video"
+    text storage_path UK
+    boolean exif_stripped
+    uuid uploaded_by FK
+  }
+  VERIFIKASI {
+    uuid id PK
+    text kasus_id FK,UK
+    uuid petugas_id FK
+    float distance_meters
+    boolean gps_warning_flag
+    smallint severity "1-4"
+    boolean is_valid
+    text rejected_reason
+  }
+  PENILAIAN {
+    uuid id PK
+    text kasus_id FK,UK
+    uuid petugas_id FK
+    numeric estimated_duration_hours
+    bigint estimated_cost_idr
+    text materials_needed
+    smallint crew_size_needed "1-2"
+  }
+  JADWAL {
+    uuid id PK
+    text kasus_id FK,UK
+    timestamptz scheduled_start
+    timestamptz scheduled_end
+    boolean from_ai_suggestion
+    uuid approved_by FK
+  }
+  JADWAL_PETUGAS {
+    uuid jadwal_id PK,FK
+    uuid petugas_id PK,FK
+  }
+  STATUS_EVENTS {
+    uuid id PK
+    text kasus_id FK
+    text from_status
+    text to_status
+    uuid actor_id FK
+    text actor_role "termasuk system"
+  }
+  AI_RUNS {
+    uuid id PK
+    text feature "urgency | duplicate | hotspot | schedule"
+    text kasus_id FK
+    text laporan_id FK
+    text model
+    numeric estimated_cost_usd
+    boolean valid
+    boolean used_fallback
+  }
+  AI_CORRECTIONS {
+    uuid id PK
+    text kind "priority_override | duplicate_merged | ..."
+    text kasus_id FK
+    text laporan_id FK
+    text target_kasus_id FK
+    uuid actor_id FK
+    text reason
+  }
+  RATE_LIMIT_EVENTS {
+    uuid id PK
+    text scope "report_daily | otp_request"
+    text subject_key
+  }
+```
+
+Catatan desain:
+
+- **Satu kasus, banyak laporan.** Laporan duplikat ditautkan ke kasus yang sama, sehingga petugas datang sekali dan `distinct_reporters` menunjukkan berapa warga yang melapor.
+- **Satu verifikasi, satu penilaian, satu jadwal per kasus** (`kasus_id` UNIQUE). Tim perbaikan disimpan di `jadwal_petugas` (banyak-ke-banyak).
+- **Jejak audit:** setiap perpindahan status masuk `status_events`, setiap koreksi atas hasil AI masuk `ai_corrections` beserta alasannya, dan setiap panggilan AI masuk `ai_runs` beserta biayanya (dasar batas biaya harian).
+- `rate_limit_events` menyimpan batas laporan harian dan permintaan OTP di database, bukan di memori server, agar aplikasi bisa berjalan di banyak instance.
+
+## 11. Keputusan arsitektur utama
 
 | Keputusan | Alasan | Yang dilepas |
 | --- | --- | --- |
@@ -330,7 +473,7 @@ classDiagram
 | Batas biaya dan log AI di database | Server tanpa status, bisa banyak instance | Cache di memori |
 | Saran jadwal greedy di kode; AI hanya menjelaskan | Rencana selalu memenuhi aturan FR-43 dan bisa diuji | Rencana karangan AI |
 
-## 11. Utang teknis yang diketahui
+## 12. Utang teknis yang diketahui
 
 - `src/infrastructure/repositories/supabase-kasus-repository.ts` (889 baris), `in-memory-kasus-repository.ts` (750 baris), dan `src/domain/media.ts` (543 baris) melewati batas sekitar 400 baris per file. Usulan: pecah per agregat (kasus, laporan, publik, pengguna, AI).
 - Hook AI berjalan di `after()` yang best-effort; belum ada antrean job yang menjamin hitung ulang.

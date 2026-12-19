@@ -2,7 +2,41 @@
 
 Aplikasi pelaporan, verifikasi lapangan, penilaian teknis, dan pemantauan perbaikan kerusakan fasilitas lingkungan RT/RW.
 
-## Cakupan Saat Ini (Tahap 1 - Fondasi Backend & Kontrak Day 1)
+- **Aplikasi langsung:** https://aol-sofeng.vercel.app/ (Vercel, database Supabase hosting, data contoh sintetis)
+- **Rilis:** `v1.0.0` (lihat tab Releases)
+- **Mata kuliah:** COMP6100001 Software Engineering, Project AOL
+
+## Fitur
+
+| Peran | Yang bisa dilakukan |
+| --- | --- |
+| Publik (tanpa login) | Melihat daftar, peta, dan detail kasus beserta riwayat statusnya; nama pelapor disamarkan menjadi "Warga" |
+| Warga (login OTP nomor HP) | Melaporkan kerusakan dengan foto/video dan lokasi di peta, melihat "Laporan Saya" |
+| Petugas | Verifikasi di lokasi (cek jarak GPS), penilaian teknis (durasi, biaya, bahan), mengerjakan perbaikan sampai selesai |
+| Koordinator | Antrean berprioritas, penugasan petugas, jadwal dan kalender per petugas, koreksi hasil AI dengan alasan |
+
+Alur status: DILAPORKAN → MENUNGGU_VERIFIKASI → TERVERIFIKASI / DITOLAK → DALAM_PENILAIAN → DIJADWALKAN → DIKERJAKAN → SELESAI. Setiap perpindahan tercatat di riwayat (`status_events`).
+
+## Tim
+
+| Anggota | GitHub | Peran |
+| --- | --- | --- |
+| Afif | AfifBelva | Frontend |
+| Yoseffino | Yoseffinoo | Database dan backend |
+| Vincent | vinzzz123 | AI dan pengujian |
+
+## Dokumentasi
+
+- Arsitektur, UML, dan ERD: [`docs/laporan/arsitektur-dan-uml.md`](docs/laporan/arsitektur-dan-uml.md)
+- Rencana pengujian (dengan matriks keterlacakan): [`docs/rencana-pengujian.md`](docs/rencana-pengujian.md); laporan pengujian (cacat, regresi, UAT): [`docs/laporan-pengujian.md`](docs/laporan-pengujian.md)
+- Register risiko: [`docs/register-risiko.md`](docs/register-risiko.md); risiko, keamanan, dan etika: [`docs/laporan/risiko-keamanan-etika.md`](docs/laporan/risiko-keamanan-etika.md)
+- Kontrak API: [`docs/api-contracts.md`](docs/api-contracts.md)
+
+## Lisensi
+
+Kode LaporRW berlisensi [MIT](LICENSE). Pustaka, layanan, dan data pihak ketiga: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+## Fondasi Backend (Tahap 1)
 
 - Kontrak domain & konfigurasi (`src/domain/`, `src/config/constants.ts`)
 - Spesifikasi & mock API paralel frontend (`docs/api-contracts.md`, `mocks/api/*.json`)
@@ -24,7 +58,7 @@ Aplikasi pelaporan, verifikasi lapangan, penilaian teknis, dan pemantauan perbai
 
 ### Opsi A: Supabase Lokal (Docker Desktop)
 
-1. Pastikan Docker Desktop menyala, lalu jalankan Supabase lokal (konfigurasi di `supabase/config.toml` sudah menautkan 6 migrasi, `supabase/seed.sql`, serta nomor OTP uji coba):
+1. Pastikan Docker Desktop menyala, lalu jalankan Supabase lokal (konfigurasi di `supabase/config.toml` sudah menautkan semua migrasi, `supabase/seed.sql`, serta nomor OTP uji coba):
    ```bash
    npx supabase start
    ```

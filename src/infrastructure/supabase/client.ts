@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { withSecureSessionCookie } from './cookie-options';
 
 export class SupabaseConfigError extends Error {
   constructor(message: string) {
@@ -42,7 +43,7 @@ export async function createSupabaseServerClient(): Promise<SupabaseClient> {
       setAll(cookiesToSet) {
         try {
           for (const { name, value, options } of cookiesToSet) {
-            cookieStore.set(name, value, options);
+            cookieStore.set(name, value, withSecureSessionCookie(options));
           }
         } catch {
           // Di Server Component read-only, penulisan cookie ditangani oleh route/middleware

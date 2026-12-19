@@ -40,4 +40,4 @@ Empat temuan selama pengembangan bagian AI, semuanya diperbaiki di akar masalahn
 
 ## 6. Keterbatasan
 
-Fungsi SQL dan RLS baru diuji lewat repositori di memori dan pemeriksaan teks migrasi; uji di database Supabase sungguhan dijadwalkan sebelum v1.0.0. Set akurasi masih memakai label draf sampai ditinjau tim, dan uji sistem serta UAT dijalankan di Hari 7.
+Fungsi SQL dan RLS baru diuji lewat repositori di memori dan pemeriksaan teks migrasi; uji di database Supabase sungguhan dijadwalkan sebelum v1.0.0. Set akurasi masih memakai label draf sampai ditinjau tim, uji sistem dijalankan di browser pada 12 Desember 2026, dan UAT dengan enam peserta (dua per peran) pada 16-18 Desember 2026: semua tugas selesai tanpa kendala, SUS belum diukur (rincian di [laporan-pengujian.md](../laporan-pengujian.md)).

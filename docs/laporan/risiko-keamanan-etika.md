@@ -10,7 +10,7 @@ Setiap risiko dinilai dari kemungkinan dan dampaknya (rendah, sedang, tinggi), d
 | --- | --- | --- |
 | AI salah menilai bahaya (R01) | Urutan perbaikan bisa membahayakan warga | AI hanya mengisi 25% skor; keparahan dari petugas di lokasi berbobot terbesar (40%); koordinator bisa mengubah prioritas dan perubahan itu tidak ditimpa |
 | Penautan duplikat yang salah (R02) | Bahaya kedua bisa tersembunyi | Hanya jawaban `same` dengan keyakinan tinggi yang ditautkan otomatis; sisanya ditandai untuk koordinator; laporan selalu bisa dipisahkan |
-| Fungsi database belum diuji di Supabase sungguhan (R12) | Kesalahan RLS bisa membuka data | Uji integrasi basis data sebelum v1.0.0 |
+| Fungsi database belum diuji di Supabase sungguhan (R12) | Kesalahan RLS bisa membuka data | Sudah diuji di Supabase hosting: `npm run db:check` 25/25 (13 Des) dan uji keamanan langsung 44/46 (18 Des) |
 | Waktu satu minggu (P01) | Fitur bisa tidak selesai | Must dulu; fitur Could hanya bila review Hari 4 mengizinkan |
 
 ## 2. Keamanan

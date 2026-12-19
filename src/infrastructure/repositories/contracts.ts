@@ -24,7 +24,6 @@ import type {
   SupportedMediaMime,
   User,
 } from '@/domain/types';
-import type { HotspotCluster } from '@/domain/hotspot';
 
 export interface CreateKasusInput {
   damageType: DamageType;
@@ -197,14 +196,6 @@ export interface LogAiCorrectionInput {
   reason: string;
   before?: string | null;
   after?: string | null;
-}
-
-/**
- * Sumber klaster titik rawan (FR-62/FR-63, Could). Implementasi Supabase (Yoseffino): ST_ClusterDBSCAN
- * pada kasus sejak `sinceIso`, ditambah waktu SELESAI dari status_events. Hitungan waktunya ada di domain/hotspot.ts.
- */
-export interface HotspotSource {
-  listHotspotClusters(sinceIso: string): Promise<HotspotCluster[]>;
 }
 
 /** Log koreksi koordinator atas hasil AI (FR-65, NFR-08): siapa, kapan, alasan, sebelum dan sesudah. */

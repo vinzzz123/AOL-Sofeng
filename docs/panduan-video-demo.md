@@ -45,9 +45,8 @@ Gunakan tiga jendela browser agar ketiga peran tetap login berdampingan: jendela
 ## 4. Jangan dijanjikan dalam demo
 
 - Tombol "Gabungkan" dan "Bukan duplikat" (baru berupa API).
-- Layar saran jadwal dan titik rawan (baru berupa logika, menunggu keputusan tim).
 - AI membaca video, dan notifikasi perubahan status.
-- Alamat web publik: aplikasi belum di-deploy, demo berjalan di localhost.
+- Alamat web publik: sejak 19 Desember 2026 aplikasi berjalan di https://aol-sofeng.vercel.app/ (sebelumnya demo berjalan di localhost).
 
 ## 5. Catatan
 

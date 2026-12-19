@@ -1,8 +1,8 @@
 import { WORKING_HOURS } from '@/config/constants';
 
 /**
- * Aturan jadwal FR-43, dipakai bersama oleh kalender manual koordinator, pemeriksaan server,
- * dan saran jadwal (FR-64). Dipindah dari src/lib/staff/schedule.ts agar server dan klien memakai satu sumber.
+ * Aturan jadwal FR-43, dipakai bersama oleh kalender manual koordinator dan pemeriksaan server.
+ * Dipindah dari src/lib/staff/schedule.ts agar server dan klien memakai satu sumber.
  */
 
 const OFFSET_MS = 7 * 3600 * 1000; // WIB (UTC+7, tanpa waktu musim panas)

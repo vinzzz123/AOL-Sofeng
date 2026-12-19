@@ -9,7 +9,6 @@ import { submitReportUseCase } from '@/application/submit-report';
 import { signUploadToken, verifyUploadedFileUseCase } from '@/application/verify-upload';
 import type { User } from '@/domain/types';
 import type { AiService } from '@/infrastructure/ai/contracts';
-import { StubAiService } from '@/infrastructure/ai/stub-ai-service';
 import { InMemoryKasusRepository } from '@/infrastructure/repositories/in-memory-kasus-repository';
 import { InMemoryRateLimitRepository } from '@/infrastructure/repositories/rate-limiter';
 
@@ -35,8 +34,6 @@ function makeWarga(id: string, phone: string, consentAcceptedAt: string | null =
     updatedAt: now,
   };
 }
-
-const stubAi = new StubAiService();
 
 describe('Application Auth, Upload Verification & SubmitReport', () => {
   it('menormalkan nomor HP Indonesia dan menegakkan consent + default displayName (FR-01, FR-02, FR-67)', async () => {
@@ -282,8 +279,6 @@ describe('Application Auth, Upload Verification & SubmitReport', () => {
           errorCode: null,
         };
       },
-      explainSchedule: () => stubAi.explainSchedule(),
-      summariseHotspots: (input) => stubAi.summariseHotspots(input),
     };
 
     const res2 = await submitReportUseCase(

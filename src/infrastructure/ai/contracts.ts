@@ -1,5 +1,4 @@
 import type { DuplicateAnswer, DuplicateVerdict } from '@/domain/duplicate-verdict';
-import type { HotspotFacts } from '@/domain/hotspot';
 import type {
   ActiveKasusCandidate,
   DamageType,
@@ -71,50 +70,7 @@ export interface CheckDuplicateResult extends AiCallMeta {
   aiAnswer: DuplicateAnswer | null;
 }
 
-/** Fakta rencana jadwal yang dihitung kode; AI hanya menjelaskan urutannya (FR-64). */
-export interface ScheduleExplanationItem {
-  rank: number;
-  kasusId: string;
-  damageTypeLabel: string;
-  priorityLabel: PriorityLabel;
-  priorityScore: number;
-  durationHours: number;
-  crewSize: 1 | 2;
-  workerNames: string[];
-  /** Mis. "Senin 15/12 08.00-10.00 WIB". */
-  slotLabel: string;
-}
-
-export interface ExplainScheduleInput {
-  planned: ScheduleExplanationItem[];
-  unplaced: Array<{ kasusId: string; reason: string }>;
-}
-
-export interface ExplainScheduleResult extends AiCallMeta {
-  /** null bila AI gagal: rencana tetap tampil tanpa penjelasan. */
-  text: string | null;
-}
-
-export interface SummariseHotspotsInput {
-  hotspots: HotspotFacts[];
-}
-
-export interface HotspotSummaryItem {
-  clusterId: string;
-  headline: string;
-  summary: string;
-  /** Saran AI, ditandai sebagai saran; null bila tidak ada atau ringkasan dari kode. */
-  suggestion: string | null;
-  source: 'ai' | 'code';
-}
-
-export interface SummariseHotspotsResult extends AiCallMeta {
-  items: HotspotSummaryItem[];
-}
-
 export interface AiService {
   scoreUrgency(input: ScoreUrgencyInput): Promise<ScoreUrgencyResult>;
   checkDuplicate(input: CheckDuplicateInput): Promise<CheckDuplicateResult>;
-  explainSchedule(input: ExplainScheduleInput): Promise<ExplainScheduleResult>;
-  summariseHotspots(input: SummariseHotspotsInput): Promise<SummariseHotspotsResult>;
 }

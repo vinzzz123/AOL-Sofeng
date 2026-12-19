@@ -4,7 +4,6 @@ import {
   DUPLICATE_CONFIDENCE_SCORES,
   DUPLICATE_FALLBACK_RADIUS_METERS,
 } from '@/config/constants';
-import { plainHotspotSummary } from '@/domain/hotspot';
 import {
   ageInDays,
   baselineDanger,
@@ -17,11 +16,8 @@ import type {
   AiService,
   CheckDuplicateInput,
   CheckDuplicateResult,
-  ExplainScheduleResult,
   ScoreUrgencyInput,
   ScoreUrgencyResult,
-  SummariseHotspotsInput,
-  SummariseHotspotsResult,
 } from './contracts';
 
 export { priorityLabelFromScore };
@@ -124,22 +120,5 @@ export class StubAiService implements AiService {
 
   async checkDuplicate(input: CheckDuplicateInput): Promise<CheckDuplicateResult> {
     return computeBaselineDuplicate(input);
-  }
-
-  // Tanpa AI tidak ada penjelasan; rencana tetap tampil (fallback FR-64)
-  async explainSchedule(): Promise<ExplainScheduleResult> {
-    return { text: null, ...codeMeta() };
-  }
-
-  async summariseHotspots(input: SummariseHotspotsInput): Promise<SummariseHotspotsResult> {
-    return {
-      items: input.hotspots.map((facts) => ({
-        clusterId: facts.clusterId,
-        ...plainHotspotSummary(facts),
-        suggestion: null,
-        source: 'code' as const,
-      })),
-      ...codeMeta(),
-    };
   }
 }

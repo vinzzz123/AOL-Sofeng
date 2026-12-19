@@ -2,13 +2,13 @@
 
 Pemilik: Vincent (test lead). Mengikuti [rencana-pengujian.md](rencana-pengujian.md). Perbarui laporan ini setiap kali satu tingkat pengujian dijalankan; isi bagian yang masih **belum dijalankan** dengan hasil nyata, jangan dengan perkiraan.
 
-## Ringkasan status (19 Desember 2026, `main` 0527bea, rilis `v1.0.0`)
+## Ringkasan status (19 Desember 2026, rilis `v1.0.1`)
 
 | Tingkat | Status | Hasil |
 | --- | --- | --- |
 | Lint | Dijalankan | 0 galat, 0 peringatan |
 | Typecheck | Dijalankan | Lulus |
-| Unit + integrasi (Vitest) | Dijalankan | **222 dari 222 lulus**, 31 file uji. Riwayat: 172 di `feat/ai-service`, 202 setelah 30 uji regresi uji browser (12 Desember), 222 per 19 Desember (antara lain uji pesan OTP dari PR #5 dan uji batas ukuran body JSON dari PR #6) |
+| Unit + integrasi (Vitest) | Dijalankan | **197 dari 197 lulus**, 28 file uji. Riwayat: 172 di `feat/ai-service`, 202 setelah 30 uji regresi uji browser (12 Desember), 222 per 19 Desember (antara lain uji pesan OTP dari PR #5 dan uji batas ukuran body JSON dari PR #6), lalu 197 setelah uji fitur Could dihapus bersama kodenya (25 uji) |
 | Build produksi (`next build`) | Dijalankan | Lulus, 34 route (19 Desember, setelah PR #6) |
 | Integrasi basis data | Dijalankan **lokal dan hosting** | Lokal: Supabase self-hosted di Docker dengan semua migrasi dan seed; fungsi `staff_*` diuji jalur sukses dan 11 jalur tolak. Hosting (13 Desember): `npm run db:check` lulus 25 dari 25 pemeriksaan |
 | Deploy | Dijalankan 19 Desember 2026 | https://aol-sofeng.vercel.app/ ; semua halaman yang dicek menjawab 200 dan `/api/kasus` membaca data hosting. S1-S9 lengkap di situs ter-deploy belum diulang |
@@ -24,17 +24,14 @@ Setiap commit di branch ini juga diuji terpisah (typecheck dan Vitest di worktre
 | --- | --- | --- |
 | `tests/application/staff-workflow.test.ts` | 16 | Alur staf di data nyata: penugasan satu petugas, verifikasi (lokasi, foto milik sendiri dan tahap benar, GPS jauh ditandai, AI dihitung ulang), penilaian, jadwal (bentrok dengan nama petugas asli, jam kerja, waktu lewat), mulai, selesai, ubah status, sembunyikan foto, pesan galat database |
 | `tests/staff/browser-test-fixes.test.ts` | 13 | Regresi temuan uji browser: jam mulai yang muat, pesan validasi Indonesia, foto base64 untuk URL non-HTTPS, nomor HP milik akun lain, format nomor di seed, hak akses fungsi staf, nama pelapor publik |
-| `tests/infrastructure/claude-ai-service.test.ts` | 28 | Urgensi, duplikat, penjelasan jadwal, ringkasan titik rawan; 8 jenis jawaban rusak; galat jaringan dan batas waktu; batas biaya; prompt injection; foto gagal dimuat |
+| `tests/infrastructure/claude-ai-service.test.ts` | 22 | Urgensi, duplikat; 8 jenis jawaban rusak; galat jaringan dan batas waktu; batas biaya; prompt injection; foto gagal dimuat |
 | `tests/staff/mock-store.test.ts` | 18 | Alur layar staf di data tiruan (Afif) |
-| `tests/domain/duplicate-verdict-and-number-check.test.ts` | 11 | Setiap baris tabel keputusan duplikat; pemeriksa angka dan ID |
+| `tests/domain/duplicate-verdict-and-number-check.test.ts` | 10 | Setiap baris tabel keputusan duplikat; pemeriksa angka |
 | `tests/lib/auth-helpers.test.ts`, `tests/lib/report-helpers.test.ts` | 9 + 9 | Login, persetujuan, formulir laporan |
 | `tests/application/coordinator-corrections.test.ts` | 7 | Ubah prioritas, gabung, bukan duplikat, pisahkan; peran dan alasan; prioritas manual tidak ditimpa AI |
 | `tests/domain/urgency.test.ts` | 7 | Rumus, batas P1-P4, batas pelapor, umur, skor manual, baseline |
-| `tests/domain/schedule-suggestion.test.ts` | 7 | Urutan greedy, slot paling awal, pekerjaan 2 orang, semua slot lolos FR-43, hari libur dan malam, kasus tak terjadwal |
 | `tests/staff/schedule.test.ts`, `tests/ui/kasus-query.test.ts` | 7 + 7 | Aturan kalender, kueri daftar kasus |
-| `tests/domain/hotspot.test.ts` | 6 | Waktu selesai sampai muncul lagi, rata-rata lapor sampai selesai, batas 30 hari, klaster, ringkasan kode |
 | `tests/domain/media.test.ts` | 6 | Jenis dan ukuran file |
-| `tests/application/could-features.test.ts` | 5 | Saran jadwal dan titik rawan dengan dan tanpa AI |
 | `tests/infrastructure/ai-budget-and-factory.test.ts` | 5 | Batas biaya sejak tengah malam WIB, estimasi biaya, konfigurasi env, pemilihan layanan AI |
 | `tests/domain/status.test.ts` | 5 | Aturan perubahan status per peran |
 | File lain (route, laporan, geo, migrasi, label, timeline, rupiah, laporan saya, nama ekspor) | 40 | Lihat masing-masing file |
@@ -69,8 +66,6 @@ Setiap commit di branch ini juga diuji terpisah (typecheck dan Vitest di worktre
 | --- | --- | --- | --- |
 | Urgensi (20 kasus) | minimal 80% tepat atau selisih satu label | - | - |
 | Duplikat (20 pasangan) | minimal 80% sama dengan label manusia | - | - |
-| Saran jadwal (10 skenario) | rata-rata nilai manusia | - | - |
-| Titik rawan (10 area) | rata-rata nilai manusia | - | - |
 
 ## Hasil uji sistem dan UAT
 

@@ -1,9 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it } from 'vitest';
 import { computeUrgencyScore } from '@/domain/urgency';
-import { computeHotspotFacts, type HotspotCase } from '@/domain/hotspot';
 import { ClaudeAiService } from '@/infrastructure/ai/claude-ai-service';
-import type { CheckDuplicateInput, ExplainScheduleInput, ScoreUrgencyInput } from '@/infrastructure/ai/contracts';
+import type { CheckDuplicateInput, ScoreUrgencyInput } from '@/infrastructure/ai/contracts';
 import { estimateCostUsd } from '@/infrastructure/ai/cost';
 import type { SpendingGuard } from '@/infrastructure/ai/spending-guard';
 import {
@@ -190,79 +189,5 @@ describe('ClaudeAiService.checkDuplicate (FR-61)', () => {
     const result = await ai.checkDuplicate(DUP_INPUT);
     expect(result.verdict).not.toBe('merge');
     expect(result.errorCode).toBe('AI_REFUSED');
-  });
-});
-
-const PLAN: ExplainScheduleInput = {
-  planned: [
-    { rank: 1, kasusId: 'KS-0004', damageTypeLabel: 'Pohon tumbang', priorityLabel: 'P1', priorityScore: 82, durationHours: 2, crewSize: 2, workerNames: ['Petugas 1', 'Petugas 2'], slotLabel: 'Senin 14/12 08.00-10.00 WIB' },
-    { rank: 2, kasusId: 'KS-0009', damageTypeLabel: 'Lampu mati', priorityLabel: 'P2', priorityScore: 55, durationHours: 1, crewSize: 1, workerNames: ['Petugas 1'], slotLabel: 'Senin 14/12 10.00-11.00 WIB' },
-  ],
-  unplaced: [{ kasusId: 'KS-0011', reason: 'Durasi 12 jam melebihi satu hari kerja; perlu dibagi' }],
-};
-
-describe('ClaudeAiService.explainSchedule (FR-64)', () => {
-  it('mengembalikan penjelasan yang hanya memakai angka dan ID dari rencana', async () => {
-    const text = 'KS-0004 (skor 82) dikerjakan dulu oleh 2 petugas Senin 14/12 pukul 08.00. KS-0011 butuh 12 jam sehingga perlu dibagi.';
-    const { ai } = service([json({ explanation: text })]);
-    expect(await ai.explainSchedule(PLAN)).toMatchObject({ text, usedFallback: false, errorCode: null });
-  });
-
-  it.each([
-    ['angka karangan', 'KS-0004 dikerjakan pukul 13.00 karena 5 warga melapor.'],
-    ['ID karangan', 'KS-0004 dulu, lalu KS-0777.'],
-  ])('teks dengan %s dibuang; rencana tetap tampil tanpa penjelasan', async (_name, text) => {
-    const { ai } = service([json({ explanation: text })]);
-    const result = await ai.explainSchedule(PLAN);
-    expect(result.text).toBeNull();
-    expect(result.errorCode).toBe('NUMBER_CHECK_FAILED');
-    expect(result.inputTokens).toBe(1000);
-  });
-
-  it('rencana kosong: tanpa panggilan AI', async () => {
-    const { ai, llm } = service([]);
-    expect((await ai.explainSchedule({ planned: [], unplaced: [] })).text).toBeNull();
-    expect(llm.calls).toHaveLength(0);
-  });
-});
-
-function melatiCase(kasusId: string, createdAt: string, finishedAt: string | null): HotspotCase {
-  return { kasusId, damageType: 'saluran_tersumbat', status: finishedAt ? 'SELESAI' : 'DILAPORKAN', createdAt, finishedAt, addressHint: 'Gang Melati', lat: -6.2045, lng: 106.779 };
-}
-
-describe('ClaudeAiService.summariseHotspots (FR-63)', () => {
-  const melati = computeHotspotFacts(
-    {
-      clusterId: 'H-KS-0001',
-      cases: [
-        melatiCase('KS-0001', '2026-11-01T00:00:00.000Z', '2026-11-04T00:00:00.000Z'),
-        melatiCase('KS-0002', '2026-11-14T00:00:00.000Z', '2026-11-17T00:00:00.000Z'),
-        melatiCase('KS-0003', '2026-12-01T00:00:00.000Z', null),
-      ],
-    },
-    2,
-  );
-  const kenanga = { ...melati, clusterId: 'H-KS-0050', areaLabel: 'Jl. Kenanga' };
-
-  it('memakai teks AI yang lolos pemeriksaan angka, mengganti yang tidak lolos dengan ringkasan kode, dan menandai saran', async () => {
-    const { ai } = service([
-      json({
-        items: [
-          { cluster_id: 'H-KS-0001', headline: 'Got Gang Melati tersumbat berulang', summary: 'Dari 3 kasus, got muncul lagi 2 kali setelah diperbaiki; rata-rata selesai 3 hari.', suggestion: 'Ganti saringan got' },
-          { cluster_id: 'H-KS-0050', headline: 'Jl. Kenanga', summary: 'Sudah 9 kali dilaporkan.', suggestion: null },
-        ],
-      }),
-    ]);
-    const result = await ai.summariseHotspots({ hotspots: [melati, kenanga] });
-    expect(result.items[0]).toMatchObject({ source: 'ai', suggestion: 'Saran: Ganti saringan got' });
-    expect(result.items[1]).toMatchObject({ source: 'code', headline: 'Titik rawan di Jl. Kenanga' });
-    expect(result.errorCode).toBe('NUMBER_CHECK_FAILED');
-  });
-
-  it('AI gagal: semua titik rawan tampil sebagai daftar fakta dari kode', async () => {
-    const { ai } = service([{ rawText: '{"items": "bukan array"}' }]);
-    const result = await ai.summariseHotspots({ hotspots: [melati] });
-    expect(result.items).toEqual([expect.objectContaining({ source: 'code', clusterId: 'H-KS-0001' })]);
-    expect(result.errorCode).toBe('AI_SCHEMA_MISMATCH');
   });
 });

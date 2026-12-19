@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decideDuplicate } from '@/domain/duplicate-verdict';
-import { checkNumbers, collectAllowedNumbers, extractClaimedNumbers, unknownRecordIds } from '@/domain/number-check';
+import { checkNumbers, collectAllowedNumbers, extractClaimedNumbers } from '@/domain/number-check';
 
 const CANDIDATES = ['KS-0003', 'KS-0007'] as const; // urut dari terdekat
 
@@ -62,10 +62,5 @@ describe('Pemeriksa angka teks AI', () => {
     const allowed = collectAllowedNumbers('1. KS-0004 | P1 skor 82 | 2 jam | Senin 15/12 08.00-10.00 WIB');
     expect(checkNumbers('KS-0004 dikerjakan Senin 15/12 pukul 08.00 selama 2 jam karena skornya 82', allowed).ok).toBe(true);
     expect(checkNumbers('dikerjakan pukul 13.00', allowed).ok).toBe(false);
-  });
-
-  it('mendeteksi ID kasus karangan', () => {
-    expect(unknownRecordIds('KS-0004 lalu KS-0999', ['KS-0004'])).toEqual(['KS-0999']);
-    expect(unknownRecordIds('ks-0004 dulu', ['KS-0004'])).toEqual([]);
   });
 });

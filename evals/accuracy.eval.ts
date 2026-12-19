@@ -57,6 +57,13 @@ function readCases<T extends z.ZodTypeAny>(file: string, schema: T): z.infer<T> 
   return schema.parse(JSON.parse(fs.readFileSync(path.join(ROOT, 'evals', 'cases', file), 'utf8')));
 }
 
+// Label draf belum ditinjau manusia, jadi tidak boleh ikut dihitung sebagai akurasi (lihat evals/README.md).
+const DRAFT_LABEL = 'draf';
+function humanLabelled<T extends { labelledBy: string }>(cases: readonly T[]): { cases: T[]; skippedDrafts: number } {
+  const labelled = cases.filter((c) => c.labelledBy !== DRAFT_LABEL);
+  return { cases: labelled, skippedDrafts: cases.length - labelled.length };
+}
+
 class EvalBudget implements SpendingGuard {
   spent = 0;
   constructor(private readonly capUsd: number) {}
@@ -93,7 +100,7 @@ describe.skipIf(env.apiKey === null)('Set akurasi AI (memanggil Claude sungguhan
   const ai = makeService();
 
   it('urgensi FR-60: minimal 80% tepat atau selisih satu label', async () => {
-    const { cases } = readCases('urgency.json', UrgencyCases);
+    const { cases, skippedDrafts } = humanLabelled(readCases('urgency.json', UrgencyCases).cases);
     const now = Date.now();
     const rows = [];
     for (const c of cases) {
@@ -112,13 +119,13 @@ describe.skipIf(env.apiKey === null)('Set akurasi AI (memanggil Claude sungguhan
     }
     const exact = rows.filter((r) => r.exact).length;
     const withinOne = rows.filter((r) => r.withinOne).length;
-    report.urgency = { total: rows.length, exactPct: pct(exact, rows.length), withinOnePct: pct(withinOne, rows.length), fallbacks: rows.filter((r) => r.usedFallback).length, rows };
+    report.urgency = { total: rows.length, skippedDrafts, exactPct: pct(exact, rows.length), withinOnePct: pct(withinOne, rows.length), fallbacks: rows.filter((r) => r.usedFallback).length, rows };
     console.table(rows.map(({ id, expected, got, score, danger, errorCode }) => ({ id, expected, got, score, danger, errorCode })));
     expect(withinOne / rows.length).toBeGreaterThanOrEqual(0.8);
   });
 
   it('duplikat FR-61: minimal 80% jawaban sama dengan label manusia', async () => {
-    const { cases } = readCases('duplicate.json', DuplicateCases);
+    const { cases, skippedDrafts } = humanLabelled(readCases('duplicate.json', DuplicateCases).cases);
     const rows = [];
     for (const c of cases) {
       const result = await ai.checkDuplicate({
@@ -149,7 +156,7 @@ describe.skipIf(env.apiKey === null)('Set akurasi AI (memanggil Claude sungguhan
       rows.push({ id: c.id, expected: c.expected, got: result.aiAnswer, verdict: result.verdict, agree: result.aiAnswer === c.expected, errorCode: result.errorCode, reason: result.reason, labelledBy: c.labelledBy });
     }
     const agree = rows.filter((r) => r.agree).length;
-    report.duplicate = { total: rows.length, agreementPct: pct(agree, rows.length), rows };
+    report.duplicate = { total: rows.length, skippedDrafts, agreementPct: pct(agree, rows.length), rows };
     console.table(rows.map(({ id, expected, got, verdict, errorCode }) => ({ id, expected, got, verdict, errorCode })));
     expect(agree / rows.length).toBeGreaterThanOrEqual(0.8);
   });

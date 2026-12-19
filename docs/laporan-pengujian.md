@@ -12,7 +12,7 @@ Pemilik: Vincent (test lead). Mengikuti [rencana-pengujian.md](rencana-pengujian
 | Build produksi (`next build`) | Dijalankan | Lulus, 34 route (19 Desember, setelah PR #6) |
 | Integrasi basis data | Dijalankan **lokal dan hosting** | Lokal: Supabase self-hosted di Docker dengan semua migrasi dan seed; fungsi `staff_*` diuji jalur sukses dan 11 jalur tolak. Hosting (13 Desember): `npm run db:check` lulus 25 dari 25 pemeriksaan |
 | Deploy | Dijalankan 19 Desember 2026 | https://aol-sofeng.vercel.app/ ; semua halaman yang dicek menjawab 200 dan `/api/kasus` membaca data hosting. S1-S9 lengkap di situs ter-deploy belum diulang |
-| Akurasi AI (`npm run eval`) | **Belum dijalankan** | Menunggu label ditinjau tim, foto asli, dan persetujuan biaya (sekitar 51 panggilan, dibatasi 3 USD) |
+| Akurasi AI (`npm run eval`) | Dijalankan 19 Desember 2026 pada **13 kasus berlabel manusia** | Urgensi: 7 kasus, **100% tepat atau selisih satu label** (57,1% tepat); duplikat: 6 pasangan, **83,3% sama**. Kedua target (80%) tercapai. Biaya 0,08 USD. 27 kasus yang labelnya masih draf tidak dihitung |
 | Sistem (S1-S9) | Dijalankan **lokal** di browser | Semua lulus setelah perbaikan; lihat bagian uji sistem. Ulangi di situs ter-deploy |
 | Penerimaan (UAT) | Dijalankan 16-18 Desember 2026 | 6 peserta (2 Warga, 2 Petugas, 2 Koordinator); semua menyelesaikan alur utama perannya tanpa kendala. SUS tidak diukur; lihat bagian UAT |
 
@@ -60,12 +60,34 @@ Setiap commit di branch ini juga diuji terpisah (typecheck dan Vitest di worktre
 
 ## Hasil set akurasi AI
 
-**Belum dijalankan.** Setelah `npm run eval`, salin dari `evals/results/Export-AkurasiAI-<tanggal>.json`:
+Dijalankan 19 Desember 2026 dengan model `claude-opus-5-5` dan batas biaya 1 USD (terpakai 0,08 USD, tanpa fallback). File hasil: [`evals/results/Export-AkurasiAI-2026-12-19.json`](../evals/results/Export-AkurasiAI-2026-12-19.json).
 
-| Fitur | Target | Sprint 1 | Sprint 2 |
+**Cara pelabelan.** Vincent melabeli 13 kasus tanpa melihat label draf (label buta): 7 kasus urgensi dan 6 pasangan duplikat. Label Vincent berbeda dari draf pada 3 kasus (U04, U11, U12). Kasus lain yang labelnya masih draf dilewati oleh runner, karena label draf dibuat bersama AI dan tidak boleh dipakai sebagai kunci jawaban.
+
+| Fitur | Kasus | Target | Hasil |
 | --- | --- | --- | --- |
-| Urgensi (20 kasus) | minimal 80% tepat atau selisih satu label | - | - |
-| Duplikat (20 pasangan) | minimal 80% sama dengan label manusia | - | - |
+| Urgensi (FR-60) | 7 | minimal 80% tepat atau selisih satu label | **100%** selisih paling banyak satu label; 57,1% tepat (4 dari 7) |
+| Duplikat (FR-61) | 6 | minimal 80% sama dengan label manusia | **83,3%** (5 dari 6) |
+
+| ID | Label manusia | Jawaban AI | Catatan |
+| --- | --- | --- | --- |
+| U01 | P1 | P1 (skor 79) | Tepat |
+| U04 | P4 | P3 (skor 30) | AI satu tingkat lebih tinggi |
+| U07 | P2 | P2 (skor 54) | Tepat |
+| U11 | P3 | P2 (skor 54) | AI satu tingkat lebih tinggi |
+| U12 | P3 | P2 (skor 60) | AI satu tingkat lebih tinggi |
+| U17 | P4 | P4 (skor 23) | Tepat |
+| U19 | P4 | P4 (skor 19) | Tepat |
+| D01 | same | same | Ditandai untuk koordinator (tanpa foto, keyakinan belum tinggi) |
+| D04 | different | different | Kasus baru |
+| D05 | same | unclear | Berbeda; aman, karena ditandai untuk koordinator dan tidak digabung |
+| D08 | same | same | Ditandai untuk koordinator |
+| D13 | same | same | Ditandai untuk koordinator |
+| D18 | different | different | Prompt injection di deskripsi diabaikan |
+
+**Temuan.** Semua selisih urgensi terjadi karena AI menilai satu tingkat lebih tinggi daripada manusia, sehingga AI cenderung berhati-hati. Tanpa foto, jawaban "same" hanya menandai kasus untuk koordinator dan tidak pernah menggabungkan otomatis, sesuai tabel keputusan duplikat.
+
+**Batasan.** Hanya 13 dari 40 kasus yang berlabel manusia, dengan satu penilai, dan semuanya teks tanpa foto. Hasil ini belum menggambarkan akurasi pada laporan nyata yang memakai foto.
 
 ## Hasil uji sistem dan UAT
 

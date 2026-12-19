@@ -27,7 +27,7 @@ Untuk memastikan uji benar-benar menangkap kesalahan, dua mutasi sengaja dimasuk
 
 ## 3. Set akurasi AI
 
-Uji unit membuktikan AI tidak bisa merusak alur, tetapi tidak membuktikan sarannya bagus. Untuk itu ada set akurasi di `evals/`: 20 kasus urgensi berlabel P1-P4 (target minimal 80% tepat atau selisih satu label), 20 pasangan laporan duplikat (target minimal 80% sama dengan label manusia). Set ini memanggil Claude sungguhan, sehingga dijalankan manual dengan `npm run eval` sekali per sprint dengan batas biaya. Hasilnya dicatat di laporan pengujian.
+Uji unit membuktikan AI tidak bisa merusak alur, tetapi tidak membuktikan sarannya bagus. Untuk itu ada set akurasi di `evals/`: 20 kasus urgensi berlabel P1-P4 (target minimal 80% tepat atau selisih satu label), 20 pasangan laporan duplikat (target minimal 80% sama dengan label manusia). Set ini memanggil Claude sungguhan, sehingga dijalankan manual dengan `npm run eval` sekali per sprint dengan batas biaya. Hasilnya dicatat di laporan pengujian. Putaran 19 Desember 2026 pada 13 kasus berlabel manusia: urgensi 100% tepat atau selisih satu label (57,1% tepat), duplikat 83,3% sama; kedua target tercapai.
 
 ## 4. Sistem dan penerimaan
 

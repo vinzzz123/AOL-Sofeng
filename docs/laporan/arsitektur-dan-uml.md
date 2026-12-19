@@ -2,6 +2,8 @@
 
 Bab laporan AOL (LO2) yang ditulis Vincent. Diagram memakai Mermaid, yang tampil langsung di GitHub dan Notion (blok kode `mermaid`). Isi awalnya ditulis mengikuti branch `feat/ai-service`; sejak 19 Desember 2026 disesuaikan dengan `main` (rilis `v1.0.0`), termasuk ERD di bagian 10.
 
+Versi gambar (PNG) dari empat diagram untuk laporan dan proposal ada di [`docs/gambar/`](../gambar/): [alur penanganan laporan](../gambar/alur-penanganan-laporan.png), [arsitektur berlapis](../gambar/arsitektur-berlapis.png), [use case](../gambar/use-case.png), dan [aktivitas dengan swimlane](../gambar/aktivitas-swimlane.png).
+
 ## 1. Gambaran sistem
 
 LaporRW membawa kerusakan fasilitas lingkungan dari laporan warga melalui verifikasi, penilaian, dan penjadwalan sampai selesai diperbaiki, dengan setiap tahap terlihat publik. Ukurannya satu RW: satu koordinator, dua petugas, dan warga. AI membantu dua hal inti: menilai urgensi dan mengenali laporan duplikat. AI hanya mengusulkan; kode dan manusia yang memutuskan.

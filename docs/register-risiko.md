@@ -31,7 +31,7 @@ Pemilik: Vincent. Kemungkinan (K) dan dampak (D): R = rendah, S = sedang, T = ti
 | P04 | Commit tidak terhitung untuk anggota (email git tidak terhubung ke akun) | S | T | Commit memakai email noreply GitHub akun masing-masing | Semua | R | Terkendali (semua commit di `main` terhubung ke akun GitHub penulisnya) |
 | P05 | Kode berbeda di Windows dan CI | S | S | `.gitattributes` memaksa LF; CI menjalankan lint, typecheck, test, build di setiap PR | Vincent | R | Terkendali |
 
-## Risiko keamanan (temuan audit 18 Des yang masih terbuka)
+## Risiko keamanan (temuan audit 18 Des dan uji langsung 19 Des)
 
 Dari audit keamanan di Lampiran 8 proposal PKM-KC. K dan D mengikuti tingkat temuan audit.
 
@@ -40,3 +40,4 @@ Dari audit keamanan di Lampiran 8 proposal PKM-KC. K dan D mengikuti tingkat tem
 | S01 | Login staf tanpa penguncian setelah salah password berulang (K-02); hanya batas bawaan Supabase Auth per alamat IP | S | S | Rencana: kunci sementara setelah 5 kali gagal dalam 15 menit per email, memakai tabel `rate_limit_events` | Uji D-3 | Vincent | S | Terbuka |
 | S02 | Header keamanan HTTP belum diatur (K-03): CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, HSTS, Permissions-Policy | S | S | Rencana: header di `next.config.ts`; CSP diuji dulu agar peta dan foto tetap tampil | Uji H-1 | Vincent | S | Terbuka |
 | S03 | Body permintaan divalidasi sebelum pemeriksaan login, sehingga orang luar bisa melihat pesan validasi (K-05) | R | R | Rencana: periksa login lebih dulu pada endpoint yang wajib login | Uji A-2, A-4 | Vincent | R | Terbuka |
+| S04 | Cookie sesi tidak bertanda Secure di situs HTTPS (uji D-5 di situs langsung, 19 Des); HSTS dari Vercel mengurangi risiko | R | S | `withSecureSessionCookie` memasang `secure` di production | `tests/infrastructure/supabase-cookie-secure.test.ts` | Vincent | R | Terbuka (perbaikan di PR #17) |

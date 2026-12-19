@@ -26,7 +26,7 @@ Pemilik: Vincent. Kemungkinan (K) dan dampak (D): R = rendah, S = sedang, T = ti
 | ID | Risiko | K | D | Mitigasi | Pemilik | Risiko sisa | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | P01 | Waktu satu minggu tidak cukup | T | T | Must dulu; fitur Could hanya bila review Hari 4 mengizinkan (aturan Hari 4) | Semua | R | Terkendali |
-| P02 | Fitur Could dibangun sebelum review Hari 4 | S | S | Logika Could terpisah di use case sendiri dan belum punya layar; tim memutuskan di review apakah layar dibuat | Vincent | R | Ditutup (review Hari 4 memutuskan fitur Could tidak dilanjutkan; logikanya tetap di kode tanpa layar) |
+| P02 | Fitur Could dibangun sebelum review Hari 4 | S | S | Logika Could terpisah di use case sendiri dan belum punya layar; tim memutuskan di review apakah layar dibuat | Vincent | R | Ditutup (review Hari 4 memutuskan fitur Could tidak dilanjutkan; kodenya dihapus melalui PR #9) |
 | P03 | Anggota berhalangan | S | T | Setiap orang punya cadangan (Afif -> Yoseffino, Yoseffino -> Vincent, Vincent -> Afif) | Semua | T | Terjadi (setelah presentasi 15 Des dua anggota belum merespons; Vincent menyelesaikan pengumpulan, kontribusi dicatat dari bukti repository) |
 | P04 | Commit tidak terhitung untuk anggota (email git tidak terhubung ke akun) | S | T | Commit memakai email noreply GitHub akun masing-masing | Semua | R | Terkendali (semua commit di `main` terhubung ke akun GitHub penulisnya) |
 | P05 | Kode berbeda di Windows dan CI | S | S | `.gitattributes` memaksa LF; CI menjalankan lint, typecheck, test, build di setiap PR | Vincent | R | Terkendali |

@@ -50,7 +50,7 @@ Kode LaporRW berlisensi [MIT](LICENSE). Pustaka, layanan, dan data pihak ketiga:
 
 - Claude Opus 5.5 hanya dari server: skor urgensi (FR-60) dan pemeriksaan duplikat (FR-61) setelah laporan tersimpan, dengan fallback kode di setiap jalur dan batas biaya harian (FR-66, NFR-07). Tanpa `ANTHROPIC_API_KEY`, aplikasi memakai skor dan aturan kode.
 - Koreksi koordinator atas hasil AI dengan log (`/api/staff/kasus/[id]/prioritas|gabungkan|bukan-duplikat|pisahkan|koreksi`, FR-44, FR-65).
-- Fitur Could siap dipakai bila review Hari 4 menyetujui: saran jadwal (FR-64) dan ringkasan titik rawan (FR-63).
+- Fitur Could (saran jadwal FR-64 dan ringkasan titik rawan FR-62/FR-63) dibatalkan pada review Hari 4 dan kodenya dihapus pada 19 Desember 2026 (PR penghapusan fitur Could); riwayatnya tetap ada di Git.
 - Panduan integrasi: [`docs/integrasi-ai.md`](docs/integrasi-ai.md). Pengujian: [`docs/rencana-pengujian.md`](docs/rencana-pengujian.md), [`docs/laporan-pengujian.md`](docs/laporan-pengujian.md), [`docs/register-risiko.md`](docs/register-risiko.md). Bab laporan: [`docs/laporan/`](docs/laporan/).
 - Set akurasi AI (memanggil Claude sungguhan, berbayar): `npm run eval`, lihat [`evals/README.md`](evals/README.md).
 

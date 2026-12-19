@@ -154,19 +154,6 @@ export const DUPLICATE_CONFIDENCE_SCORES = {
   low: 0.35,
 } as const;
 
-export const SCHEDULE_SUGGESTION = {
-  horizonDays: 7,
-  stepMinutes: 30,
-} as const;
-
-export const HOTSPOT_CONFIG = {
-  clusterRadiusMeters: 50,
-  minCasesPerHotspot: 2,
-  quickReturnDays: 30,
-  topN: 5,
-  lookbackDays: 180,
-} as const;
-
 /**
  * Batas ukuran body JSON di setiap route API. Body terbesar yang sah (laporan dengan
  * deskripsi 2000 karakter dan token unggahan) jauh di bawah 64 KB; foto dan video tidak

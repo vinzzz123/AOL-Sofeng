@@ -28,7 +28,9 @@ export type SupportedImageMime = 'image/jpeg' | 'image/png' | 'image/webp';
 export type SupportedVideoMime = 'video/mp4';
 export type SupportedMediaMime = SupportedImageMime | SupportedVideoMime;
 
-export type AiFeature = 'urgency' | 'duplicate' | 'hotspot' | 'schedule';
+// Kolom ai_runs.feature di database masih menerima 'hotspot' dan 'schedule' dari fitur Could yang dibatalkan
+// pada review Hari 4; aplikasi tidak lagi menulis nilai itu, jadi migrasi baru tidak diperlukan.
+export type AiFeature = 'urgency' | 'duplicate';
 export type RateLimitScope = 'report_daily' | 'otp_request';
 
 export interface User {

@@ -1,8 +1,7 @@
 import type { z } from 'zod/v4';
-import { AI_CONFIG, HOTSPOT_CONFIG } from '@/config/constants';
+import { AI_CONFIG } from '@/config/constants';
 import { decideDuplicate } from '@/domain/duplicate-verdict';
-import { plainHotspotSummary } from '@/domain/hotspot';
-import { checkNumbers, collectAllowedNumbers, unknownRecordIds } from '@/domain/number-check';
+import { checkNumbers, collectAllowedNumbers } from '@/domain/number-check';
 import type { SeverityLevel } from '@/domain/types';
 import { ageInDays, computeUrgencyScore } from '@/domain/urgency';
 import type {
@@ -10,13 +9,8 @@ import type {
   AiService,
   CheckDuplicateInput,
   CheckDuplicateResult,
-  ExplainScheduleInput,
-  ExplainScheduleResult,
-  HotspotSummaryItem,
   ScoreUrgencyInput,
   ScoreUrgencyResult,
-  SummariseHotspotsInput,
-  SummariseHotspotsResult,
 } from './contracts';
 import { estimateCostUsd } from './cost';
 import type { EvidenceImageSource } from './evidence-images';
@@ -26,12 +20,6 @@ import {
   buildCandidateText,
   buildNewReportText,
 } from './features/duplicate';
-import { HOTSPOT_SYSTEM_PROMPT, HotspotSummarySchema, buildHotspotFactsText } from './features/hotspot-summary';
-import {
-  SCHEDULE_EXPLANATION_SYSTEM_PROMPT,
-  ScheduleExplanationSchema,
-  buildScheduleFactsText,
-} from './features/schedule-explanation';
 import { URGENCY_SYSTEM_PROMPT, UrgencyAnswerSchema, buildUrgencyText } from './features/urgency';
 import { llmErrorCode, type LlmContentPart, type LlmImage, type StructuredLlm } from './llm-client';
 import type { SpendingGuard } from './spending-guard';
@@ -56,7 +44,7 @@ const imagePart = (image: LlmImage): LlmContentPart => ({ type: 'image', image }
 const textPart = (text: string): LlmContentPart => ({ type: 'text', text });
 
 /**
- * AiService berbasis Claude (FR-60, FR-61, FR-63, FR-64, FR-66). AI hanya mengisi kolom skema;
+ * AiService berbasis Claude (FR-60, FR-61, FR-66). AI hanya mengisi kolom skema;
  * kode menghitung skor, memutuskan penautan lewat tabel keputusan, dan membuang teks dengan angka karangan.
  * Setiap kegagalan jatuh ke hasil kode dengan errorCode, dan biaya panggilan yang gagal tetap dicatat.
  */
@@ -198,64 +186,6 @@ export class ClaudeAiService implements AiService {
       usedFallback: false,
       valid: true,
       errorCode: null,
-    };
-  }
-
-  async explainSchedule(input: ExplainScheduleInput): Promise<ExplainScheduleResult> {
-    if (input.planned.length === 0 && input.unplaced.length === 0) return this.fallback.explainSchedule(input);
-
-    const facts = buildScheduleFactsText(input);
-    const attempt = await this.callStructured(ScheduleExplanationSchema, SCHEDULE_EXPLANATION_SYSTEM_PROMPT, [
-      textPart(facts),
-    ]);
-    if (!attempt.ok) return withFailure(await this.fallback.explainSchedule(input), attempt);
-
-    const text = attempt.data.explanation.trim();
-    const knownIds = [...input.planned.map((p) => p.kasusId), ...input.unplaced.map((u) => u.kasusId)];
-    const passes = checkNumbers(text, collectAllowedNumbers(facts)).ok && unknownRecordIds(text, knownIds).length === 0;
-
-    return {
-      text: passes ? text : null,
-      ...attempt.usage,
-      usedFallback: !passes,
-      valid: true,
-      errorCode: passes ? null : 'NUMBER_CHECK_FAILED',
-    };
-  }
-
-  async summariseHotspots(input: SummariseHotspotsInput): Promise<SummariseHotspotsResult> {
-    if (input.hotspots.length === 0) return this.fallback.summariseHotspots(input);
-
-    const attempt = await this.callStructured(HotspotSummarySchema, HOTSPOT_SYSTEM_PROMPT, [
-      textPart(buildHotspotFactsText(input.hotspots)),
-    ]);
-    if (!attempt.ok) return withFailure(await this.fallback.summariseHotspots(input), attempt);
-
-    let replaced = 0;
-    const items: HotspotSummaryItem[] = input.hotspots.map((facts) => {
-      const aiItem = attempt.data.items.find((item) => item.cluster_id === facts.clusterId);
-      const allowed = collectAllowedNumbers(buildHotspotFactsText([facts]), HOTSPOT_CONFIG.quickReturnDays);
-      const suggestion = aiItem?.suggestion?.trim() || null;
-      const texts = [aiItem?.headline ?? '', aiItem?.summary ?? '', suggestion ?? ''].join(' ');
-      if (!aiItem || !checkNumbers(texts, allowed).ok) {
-        replaced += 1;
-        return { clusterId: facts.clusterId, ...plainHotspotSummary(facts), suggestion: null, source: 'code' };
-      }
-      return {
-        clusterId: facts.clusterId,
-        headline: aiItem.headline.trim(),
-        summary: aiItem.summary.trim(),
-        suggestion: suggestion && !suggestion.startsWith('Saran:') ? `Saran: ${suggestion}` : suggestion,
-        source: 'ai',
-      };
-    });
-
-    return {
-      items,
-      ...attempt.usage,
-      usedFallback: replaced === input.hotspots.length,
-      valid: true,
-      errorCode: replaced > 0 ? 'NUMBER_CHECK_FAILED' : null,
     };
   }
 

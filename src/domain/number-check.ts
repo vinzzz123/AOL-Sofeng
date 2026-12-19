@@ -1,5 +1,5 @@
 /**
- * Pemeriksa angka untuk teks AI (FR-60, FR-63, FR-64): setiap angka yang ditulis AI harus berasal dari
+ * Pemeriksa angka untuk teks AI (FR-60): setiap angka yang ditulis AI harus berasal dari
  * fakta yang dihitung kode. Teks yang memuat angka karangan dibuang dan diganti teks dari kode.
  */
 
@@ -54,12 +54,6 @@ function isSupported(claimed: number, allowed: readonly number[]): boolean {
 export interface NumberCheckResult {
   ok: boolean;
   unsupported: number[];
-}
-
-/** ID kasus/laporan yang disebut teks AI tetapi tidak ada di fakta (ID karangan). */
-export function unknownRecordIds(text: string, allowedIds: readonly string[]): string[] {
-  const allowed = new Set(allowedIds.map((id) => id.toUpperCase()));
-  return Array.from(text.matchAll(RECORD_ID_PATTERN), (m) => m[0].toUpperCase()).filter((id) => !allowed.has(id));
 }
 
 /** Lolos bila setiap angka dalam teks sama dengan (atau pembulatan dari) angka di fakta. */

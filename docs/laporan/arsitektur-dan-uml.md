@@ -26,17 +26,17 @@ flowchart TB
     Routes[Route API]
   end
   subgraph A[Aplikasi - src/application]
-    UC[submitReport, verifyUpload, koreksi koordinator,<br/>suggestSchedule, summariseHotspots]
+    UC[submitReport, verifyUpload, koreksi koordinator,<br/>alur staf]
   end
   subgraph D[Domain - src/domain, tanpa framework]
-    Rules[Aturan status, jarak, media, rumus urgensi,<br/>tabel duplikat, pemeriksa angka, aturan jadwal, titik rawan]
+    Rules[Aturan status, jarak, media, rumus urgensi,<br/>tabel duplikat, pemeriksa angka, aturan jadwal]
   end
   subgraph I[Infrastruktur - src/infrastructure]
     Repo[Repositori Supabase dan di memori]
     AiImpl[AiService: ClaudeAiService dan StubAiService]
     Store[Storage, rate limiter, batas biaya]
   end
-  Ports[[Port: KasusRepository, AiRunRepository,<br/>AiCorrectionRepository, AiService, HotspotSource]]
+  Ports[[Port: KasusRepository, AiRunRepository,<br/>AiCorrectionRepository, AiService]]
   Pages --> Routes --> UC --> Rules
   UC --> Ports
   Repo -.->|mengimplementasikan| Ports
@@ -46,8 +46,8 @@ flowchart TB
 
 | Lapisan | Isi utama |
 | --- | --- |
-| Domain | `status.ts` (siapa boleh memindah status), `geo.ts` (wilayah layanan, jarak 100 m), `media.ts`, `urgency.ts` (rumus FR-60), `duplicate-verdict.ts` (tabel FR-61), `number-check.ts`, `schedule.ts` (aturan FR-43), `schedule-suggestion.ts` (greedy FR-64), `hotspot.ts` (FR-62/63) |
-| Aplikasi | Use case laporan, unggahan, autentikasi, koreksi koordinator, saran jadwal, ringkasan titik rawan |
+| Domain | `status.ts` (siapa boleh memindah status), `geo.ts` (wilayah layanan, jarak 100 m), `media.ts`, `urgency.ts` (rumus FR-60), `duplicate-verdict.ts` (tabel FR-61), `number-check.ts`, `schedule.ts` (aturan FR-43) |
+| Aplikasi | Use case laporan, unggahan, autentikasi, koreksi koordinator, alur staf |
 | Infrastruktur | Repositori Supabase (fungsi PostGIS dan RPC), repositori di memori untuk uji, `ClaudeAiService`, adapter SDK Anthropic, sumber foto bertanda tangan, penjaga biaya harian |
 | Presentasi | Halaman mobile-first dan route API; setiap route memvalidasi input dengan Zod di batas sistem |
 
@@ -65,7 +65,7 @@ flowchart LR
   Claude -->|jawaban tidak sah, galat, atau biaya habis| Stub
 ```
 
-- **Satu layanan, satu antarmuka.** `AiService` punya empat fungsi: `scoreUrgency`, `checkDuplicate`, `explainSchedule`, `summariseHotspots`. Setiap fitur punya satu file prompt dan skema di `src/infrastructure/ai/features/`.
+- **Satu layanan, satu antarmuka.** `AiService` punya dua fungsi: `scoreUrgency` dan `checkDuplicate`. Setiap fitur punya satu file prompt dan skema di `src/infrastructure/ai/features/`.
 - **AI hanya mengisi kolom.** Untuk urgensi AI memberi `danger` 0-100, `severity_guess` 1-4, dan `reason`; skor dihitung kode. Untuk duplikat AI memberi `same`/`unclear`/`different`, keyakinan, dan ID kandidat; tabel keputusan di domain yang menentukan tautan.
 - **Fallback di setiap jalur.** Teks bukan JSON, skema tidak cocok, penolakan model, jawaban terpotong, ID karangan, batas waktu, galat jaringan, dan biaya habis semuanya jatuh ke hasil kode dengan `errorCode` yang dicatat di `ai_runs`.
 - **Tanpa status di server.** Batas biaya dihitung dari tabel `ai_runs` di database; foto diambil model langsung dari Storage lewat URL bertanda tangan, tidak dibuffer di server.
@@ -294,8 +294,6 @@ classDiagram
     <<interface>>
     scoreUrgency()
     checkDuplicate()
-    explainSchedule()
-    summariseHotspots()
   }
   class StructuredLlm {
     <<interface>>
@@ -430,7 +428,7 @@ erDiagram
   }
   AI_RUNS {
     uuid id PK
-    text feature "urgency | duplicate | hotspot | schedule"
+    text feature "urgency | duplicate"
     text kasus_id FK
     text laporan_id FK
     text model
@@ -471,10 +469,9 @@ Catatan desain:
 | Laporan ditautkan ke Kasus (banyak laporan, satu kerusakan) | Petugas datang sekali; jumlah pelapor terlihat | Laporan berdiri sendiri |
 | Unggah langsung dari browser ke Storage; foto dikodekan ulang di browser (EXIF hilang) | File besar tidak lewat server | Metadata video tetap ada |
 | Batas biaya dan log AI di database | Server tanpa status, bisa banyak instance | Cache di memori |
-| Saran jadwal greedy di kode; AI hanya menjelaskan | Rencana selalu memenuhi aturan FR-43 dan bisa diuji | Rencana karangan AI |
+| Fitur Could (saran jadwal, ringkasan titik rawan) dibatalkan pada review Hari 4; kodenya dihapus 19 Desember 2026 | Risiko menambah fitur menjelang tenggat terlalu besar | Saran jadwal dan ringkasan titik rawan |
 
 ## 12. Utang teknis yang diketahui
 
 - `src/infrastructure/repositories/supabase-kasus-repository.ts` (889 baris), `in-memory-kasus-repository.ts` (750 baris), dan `src/domain/media.ts` (543 baris) melewati batas sekitar 400 baris per file. Usulan: pecah per agregat (kasus, laporan, publik, pengguna, AI).
 - Hook AI berjalan di `after()` yang best-effort; belum ada antrean job yang menjamin hitung ulang.
-- Implementasi Supabase untuk `HotspotSource` dan route saran jadwal belum dibuat (lihat `docs/frontend-needs.md` dan PR).

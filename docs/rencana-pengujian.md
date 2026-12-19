@@ -13,7 +13,7 @@ Pemilik: Vincent (test lead). Berlaku untuk seluruh aplikasi; bagian AI paling r
 
 | Tingkat | Apa yang diuji | Alat | Kapan | Pemilik |
 | --- | --- | --- | --- | --- |
-| Unit | Fungsi murni di `src/domain` (status, geo, media, rumus urgensi, tabel duplikat, pemeriksa angka, aturan jadwal, titik rawan), validator, helper UI | Vitest | Setiap commit; CI di setiap PR | Pemilik modul |
+| Unit | Fungsi murni di `src/domain` (status, geo, media, rumus urgensi, tabel duplikat, pemeriksa angka, aturan jadwal), validator, helper UI | Vitest | Setiap commit; CI di setiap PR | Pemilik modul |
 | Integrasi | Use case + repositori di memori + layanan AI dengan model tiruan (`tests/helpers/fake-llm.ts`); route handler; migrasi SQL | Vitest | Setiap commit; CI | Vincent, Yoseffino |
 | Integrasi basis data | Fungsi PostGIS dan RLS di Supabase sungguhan (`find_active_kasus_near`, `link_laporan_to_kasus`, `unlink_laporan_from_kasus`, `set_kasus_priority`, `sum_ai_cost_since`, kebijakan per peran) | Supabase staging + skrip SQL/seed | Hari 4-6, sebelum v1.0.0 | Yoseffino, Vincent |
 | Akurasi AI | Saran AI dibanding label manusia | `npm run eval` (`evals/`) | Sekali per sprint | Vincent |
@@ -35,9 +35,7 @@ Pemilik: Vincent (test lead). Berlaku untuk seluruh aplikasi; bagian AI paling r
 | FR-44 koordinator mengubah prioritas, membatalkan gabung, dengan alasan | `tests/application/coordinator-corrections.test.ts` |
 | FR-65 hasil AI hanya saran; koreksi dicatat; prioritas manual tidak ditimpa | `coordinator-corrections.test.ts`, `repository-and-ai-hooks.test.ts` |
 | FR-66 AI di server, skema, batas waktu, satu ulang, fallback, log tanpa data pribadi, batas biaya | `claude-ai-service.test.ts` (jawaban rusak/jahat, galat, biaya), `tests/infrastructure/ai-budget-and-factory.test.ts` |
-| FR-62/FR-63 waktu antar-tahap dan ringkasan titik rawan (Could) | `tests/domain/hotspot.test.ts`, `tests/application/could-features.test.ts` |
-| FR-64 saran jadwal (Could) | `tests/domain/schedule-suggestion.test.ts`, `could-features.test.ts` |
-| FR-43 aturan kalender | `tests/staff/schedule.test.ts`, `schedule-suggestion.test.ts` (setiap slot saran lolos aturan) |
+| FR-43 aturan kalender | `tests/staff/schedule.test.ts` |
 | FR-02/FR-67 persetujuan privasi termasuk analisis AI | `tests/lib/auth-helpers.test.ts`; teks persetujuan di `src/components/auth/warga-phone-form.tsx` |
 | FR-05, NFR-05 batas laporan dan unggahan | `tests/application/submit-report.test.ts`, `tests/domain/media.test.ts`, `tests/api/route-handlers.test.ts` |
 | NFR-03 AI berjalan di latar belakang | `submit-report.test.ts` (laporan tersimpan dan `aiPending` sebelum AI jalan) |
@@ -74,7 +72,7 @@ Setiap peserta mengisi: tugas berhasil (ya/tidak), waktu, nilai saran AI 1-5, sa
 
 ## 7. Set akurasi AI
 
-Rincian dan cara menjalankan: [`evals/README.md`](../evals/README.md). Target diambil dari catatan fitur AI: urgensi minimal 80% tepat atau selisih satu label (20 kasus); duplikat minimal 80% sama dengan label manusia (20 pasangan); saran jadwal dan titik rawan dinilai manusia 1-5 (10 skenario masing-masing). Label kasus masih draf sampai ditinjau tim.
+Rincian dan cara menjalankan: [`evals/README.md`](../evals/README.md). Target diambil dari catatan fitur AI: urgensi minimal 80% tepat atau selisih satu label (20 kasus); duplikat minimal 80% sama dengan label manusia (20 pasangan). Fitur Could (FR-62 sampai FR-64) dibatalkan pada review Hari 4, sehingga tidak diuji. Label kasus masih draf sampai ditinjau tim.
 
 ## 8. Uji jawaban AI yang rusak dan jahat
 

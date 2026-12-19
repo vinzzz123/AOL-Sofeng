@@ -34,7 +34,7 @@ Setiap risiko dinilai dari kemungkinan dan dampaknya (rendah, sedang, tinggi), d
 | LLM02 Pengungkapan informasi sensitif | Prompt tidak memuat nomor HP, nama pelapor, atau GPS petugas; log `ai_runs` hanya menyimpan fitur, model, token, biaya, dan kode galat. |
 | LLM05 Penanganan keluaran yang tidak aman | Keluaran di-parse lalu divalidasi Zod; tidak pernah dieksekusi atau dirender sebagai HTML; angka dan ID di teks dicek terhadap fakta. |
 | LLM06 Wewenang berlebihan | AI tidak punya tool dan tidak bisa mengubah status, menugaskan, atau menautkan. Kode menautkan berdasarkan tabel keputusan; koordinator bisa membatalkan. |
-| LLM09 Misinformasi | Skor dihitung kode; alasan dengan angka karangan diganti teks kode; ringkasan titik rawan yang tidak lolos pemeriksaan ditampilkan sebagai daftar fakta. |
+| LLM09 Misinformasi | Skor dihitung kode; alasan dengan angka karangan diganti teks kode. |
 | LLM10 Konsumsi tanpa batas | Batas biaya harian di database, batas waktu 30 detik, satu kali ulang, effort rendah, maksimal 3 foto per kasus, dan batas laporan per nomor HP. |
 
 ## 3. Etika
@@ -45,7 +45,7 @@ AI di LaporRW adalah alat bantu perencanaan, bukan penilai teknis. Setiap hasil 
 
 ### 3.2 Keadilan antarwilayah
 
-Wilayah dengan lebih sedikit warga yang memakai ponsel akan menghasilkan lebih sedikit laporan. Supaya jumlah laporan tidak menjadi satu-satunya penentu, bagian jumlah pelapor dibatasi 20% skor dan maksimal lima pelapor, sementara bagian umur menaikkan kasus yang lama menunggu. Ringkasan titik rawan selalu menyebut jumlah kasus yang menjadi dasarnya, supaya wilayah dengan sedikit laporan tidak terlihat bebas masalah. Rekomendasi lanjutan: pengurus RT bisa melaporkan atas nama warga yang tidak punya ponsel.
+Wilayah dengan lebih sedikit warga yang memakai ponsel akan menghasilkan lebih sedikit laporan. Supaya jumlah laporan tidak menjadi satu-satunya penentu, bagian jumlah pelapor dibatasi 20% skor dan maksimal lima pelapor, sementara bagian umur menaikkan kasus yang lama menunggu. Rekomendasi lanjutan: pengurus RT bisa melaporkan atas nama warga yang tidak punya ponsel.
 
 ### 3.3 Privasi dan UU PDP (UU No. 27 Tahun 2022)
 

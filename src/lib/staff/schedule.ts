@@ -1,6 +1,6 @@
 import { validateSlot as validateDomainSlot, type SlotInput, type SlotCheck } from '@/domain/schedule';
 
-// Aturan murninya sekarang di src/domain/schedule.ts (dipakai bersama server dan saran jadwal FR-64).
+// Aturan murninya sekarang di src/domain/schedule.ts (dipakai bersama klien dan server).
 // File ini tetap ada agar import layar staf tidak berubah; nama petugas di pesan galat memakai data contoh.
 export { isValidDateKey, jakartaDate, jakartaParts, type Slot, type SlotCheck } from '@/domain/schedule';
 

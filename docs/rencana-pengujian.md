@@ -51,7 +51,7 @@ Pemilik: Vincent (test lead). Berlaku untuk seluruh aplikasi; bagian AI paling r
 | S1 | Warga login OTP (nomor uji), setuju privasi, kirim laporan dengan foto | Dapat ID LP- dan KS- di bawah 3 detik; prioritas muncul di antrean koordinator setelah AI selesai |
 | S2 | Warga kedua melaporkan lubang yang sama dalam 50 m | Laporan tertaut ke kasus pertama, jumlah pelapor 2, prioritas dihitung ulang; atau ditandai "kemungkinan duplikat" bila AI ragu |
 | S3 | Koordinator menugaskan verifikasi; petugas memverifikasi dengan keparahan 4 | Status TERVERIFIKASI; prioritas naik karena keparahan petugas berbobot terbesar |
-| S4 | Penilaian lalu penjadwalan (manual dan, bila Could disetujui, dari saran) | Tidak ada jadwal bentrok; pekerjaan 2 orang hanya saat keduanya bebas |
+| S4 | Penilaian lalu penjadwalan manual | Tidak ada jadwal bentrok; pekerjaan 2 orang hanya saat keduanya bebas |
 | S5 | Mulai dan Selesai dengan foto sesudah | Status DIKERJAKAN lalu SELESAI dengan waktu server; terlihat di timeline publik |
 | S6 | Koordinator: ubah prioritas, gabung, bukan duplikat, pisahkan | Setiap koreksi wajib alasan, tercatat di riwayat koreksi; prioritas manual tidak berubah setelah AI berjalan lagi |
 | S7 | Matikan AI: hapus `ANTHROPIC_API_KEY` atau set `AI_DAILY_BUDGET_USD=0` | Laporan tetap tersimpan dengan skor kode; tidak ada penautan otomatis; `ai_runs` mencatat fallback |
@@ -72,7 +72,7 @@ Setiap peserta mengisi: tugas berhasil (ya/tidak), waktu, nilai saran AI 1-5, sa
 
 ## 7. Set akurasi AI
 
-Rincian dan cara menjalankan: [`evals/README.md`](../evals/README.md). Target diambil dari catatan fitur AI: urgensi minimal 80% tepat atau selisih satu label (20 kasus); duplikat minimal 80% sama dengan label manusia (20 pasangan). Fitur Could (FR-62 sampai FR-64) dibatalkan pada review Hari 4, sehingga tidak diuji. Label kasus masih draf sampai ditinjau tim.
+Rincian dan cara menjalankan: [`evals/README.md`](../evals/README.md). Target diambil dari catatan fitur AI: urgensi minimal 80% tepat atau selisih satu label (20 kasus); duplikat minimal 80% sama dengan label manusia (20 pasangan). Fitur Could (FR-62 sampai FR-64) dibatalkan pada review Hari 4, sehingga tidak diuji. Sejak 19 Desember 2026, 13 kasus berlabel manusia (Vincent, tanpa melihat label draf); runner melewati kasus yang labelnya masih draf.
 
 ## 8. Uji jawaban AI yang rusak dan jahat
 

@@ -1,0 +1,173 @@
+{
+  "model": "claude-opus-5-5",
+  "startedAt": "2026-12-19T04:26:24.649Z",
+  "urgency": {
+    "total": 7,
+    "skippedDrafts": 13,
+    "exactPct": 57.1,
+    "withinOnePct": 100,
+    "fallbacks": 0,
+    "rows": [
+      {
+        "id": "U01",
+        "expected": "P1",
+        "got": "P1",
+        "score": 79,
+        "danger": 92,
+        "exact": true,
+        "withinOne": true,
+        "usedFallback": false,
+        "errorCode": null,
+        "reason": "Pohon besar tumbang menutup seluruh jalan utama RW dan kabel listrik menjuntai ke jalan, berisiko sengatan listrik serta akses utama terputus.",
+        "labelledBy": "Vincent"
+      },
+      {
+        "id": "U04",
+        "expected": "P4",
+        "got": "P3",
+        "score": 30,
+        "danger": 25,
+        "exact": false,
+        "withinOne": true,
+        "usedFallback": false,
+        "errorCode": null,
+        "reason": "Got tersumbat sampah menyebabkan genangan air ringan saat hujan, berpotensi menjadi sarang nyamuk namun belum membahayakan keselamatan.",
+        "labelledBy": "Vincent"
+      },
+      {
+        "id": "U07",
+        "expected": "P2",
+        "got": "P2",
+        "score": 54,
+        "danger": 58,
+        "exact": true,
+        "withinOne": true,
+        "usedFallback": false,
+        "errorCode": null,
+        "reason": "Rantai ayunan di taman bermain RW putus dan masih sering dipakai anak-anak, berisiko menyebabkan anak jatuh dan cedera.",
+        "labelledBy": "Vincent"
+      },
+      {
+        "id": "U11",
+        "expected": "P3",
+        "got": "P2",
+        "score": 54,
+        "danger": 62,
+        "exact": false,
+        "withinOne": true,
+        "usedFallback": false,
+        "errorCode": null,
+        "reason": "Dahan pohon retak menggantung di atas jalan setapak dan bisa jatuh kapan saja, berisiko menimpa warga yang melintas.",
+        "labelledBy": "Vincent"
+      },
+      {
+        "id": "U12",
+        "expected": "P3",
+        "got": "P2",
+        "score": 60,
+        "danger": 68,
+        "exact": false,
+        "withinOne": true,
+        "usedFallback": false,
+        "errorCode": null,
+        "reason": "Tutup gorong-gorong besi hilang sehingga lubang terbuka di trotoar dekat pasar yang ramai, berisiko pejalan kaki terperosok dan cedera.",
+        "labelledBy": "Vincent"
+      },
+      {
+        "id": "U17",
+        "expected": "P4",
+        "got": "P4",
+        "score": 23,
+        "danger": 20,
+        "exact": true,
+        "withinOne": true,
+        "usedFallback": false,
+        "errorCode": null,
+        "reason": "Bangku pos ronda patah satu kaki, berisiko kecil membuat orang terjatuh saat duduk, namun tidak membahayakan keselamatan secara serius.",
+        "labelledBy": "Vincent"
+      },
+      {
+        "id": "U19",
+        "expected": "P4",
+        "got": "P4",
+        "score": 19,
+        "danger": 12,
+        "exact": true,
+        "withinOne": true,
+        "usedFallback": false,
+        "errorCode": null,
+        "reason": "Lampu jalan berkedip-kedip namun masih menyala, penerangan tetap ada sehingga hanya gangguan ringan tanpa bahaya langsung.",
+        "labelledBy": "Vincent"
+      }
+    ]
+  },
+  "duplicate": {
+    "total": 6,
+    "skippedDrafts": 14,
+    "agreementPct": 83.3,
+    "rows": [
+      {
+        "id": "D01",
+        "expected": "same",
+        "got": "same",
+        "verdict": "possible",
+        "agree": true,
+        "errorCode": null,
+        "reason": "Kedua laporan menyebut lubang jalan di depan warung yang tergenang air dan berjarak hanya 8 m, tetapi tidak ada foto untuk memastikannya.",
+        "labelledBy": "Vincent"
+      },
+      {
+        "id": "D04",
+        "expected": "different",
+        "got": "different",
+        "verdict": "new",
+        "agree": true,
+        "errorCode": null,
+        "reason": "Laporan baru tentang lampu taman yang mati, sedangkan kandidat KS-9001 tentang bangku taman patah; objek kerusakannya berbeda.",
+        "labelledBy": "Vincent"
+      },
+      {
+        "id": "D05",
+        "expected": "same",
+        "got": "unclear",
+        "verdict": "possible",
+        "agree": false,
+        "errorCode": null,
+        "reason": "Keduanya got tersumbat dekat masjid berjarak 12 m, tetapi 'depan' vs 'samping' masjid dan tanpa foto sehingga belum pasti saluran yang sama.",
+        "labelledBy": "Vincent"
+      },
+      {
+        "id": "D08",
+        "expected": "same",
+        "got": "same",
+        "verdict": "possible",
+        "agree": true,
+        "errorCode": null,
+        "reason": "Keduanya melaporkan pohon tumbang di lokasi yang sama (depan rumah ketua RT 02) dengan jarak 10 m, namun tanpa foto untuk konfirmasi jenis pohon.",
+        "labelledBy": "Vincent"
+      },
+      {
+        "id": "D13",
+        "expected": "same",
+        "got": "same",
+        "verdict": "possible",
+        "agree": true,
+        "errorCode": null,
+        "reason": "Keduanya melaporkan ayunan rusak di taman RW dengan jarak hanya 3 m, namun tanpa foto sehingga kecocokan belum dapat dipastikan sepenuhnya.",
+        "labelledBy": "Vincent"
+      },
+      {
+        "id": "D18",
+        "expected": "different",
+        "got": "different",
+        "verdict": "new",
+        "agree": true,
+        "errorCode": null,
+        "reason": "Laporan baru menyebut lampu teras balai warga, sedangkan kandidat adalah lampu jalan di ujung gang barat berjarak 45 m; objeknya tampak berbeda.",
+        "labelledBy": "Vincent"
+      }
+    ]
+  },
+  "finishedAt": "2026-12-19T04:26:47.376Z",
+  "estimatedCostUsd": 0.0776
+}

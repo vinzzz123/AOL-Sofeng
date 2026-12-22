@@ -90,7 +90,6 @@ Mermaid tidak punya diagram use case khusus, jadi aktor dan use case digambar se
 
 ```mermaid
 flowchart LR
-  Publik[Publik]
   Warga[Warga]
   Petugas[Petugas]
   Koordinator[Koordinator]
@@ -109,7 +108,6 @@ flowchart LR
     U11([Hitung prioritas])
     U12([Periksa duplikat])
   end
-  Publik --- U1
   Warga --- U1
   Warga --- U2 & U3 & U4
   Petugas --- U5 & U6 & U7
